@@ -15,8 +15,8 @@ function draw() {
   ctx.putImageData(image, 0, 0);
 }
 const BUILTIN = [                        // 內建的自製遊戲；ROM 改版時要換 id，舊存檔與新 ROM 不相容
-  { id: 'tenka-b3', name: '天下之卷 Version B', rom: () => TENKA_SNES_B_ROM, calm: true },
-  { id: 'tenka-s3', name: '天下之卷 Version A', rom: () => TENKA_SNES_ROM, calm: true },
+  { id: 'tenka-b3', name: '天下之卷 Version B', rom: () => TENKA_SNES_B_ROM, calm: true, snd: 0x148000 },
+  { id: 'tenka-s3', name: '天下之卷 Version A', rom: () => TENKA_SNES_ROM, calm: true, snd: 0x48000 },
   { id: 'cloud-2', name: '雲海飛行（內建 SNES 示範）', rom: () => CLOUD_ROM },
   { id: 'tenka-2', name: '天下之卷 NES 版（內建）', rom: () => TENKA_ROM, calm: true },
   { id: 'demo', name: '接星狐（內建示範）', rom: () => DEMO_ROM },
@@ -72,9 +72,20 @@ async function unzip(b) {
 }
 function hash(b) { let h = 0x811c9dc5; for (const x of b) h = Math.imul(h ^ x, 0x01000193); return 'r' + (h >>> 0).toString(16) + b.length; }
 
+// 自製遊戲補了新音色後，舊進度的音源記憶體裡沒有它：讀檔時照 ROM 補齊（snd = 音源資料在 ROM 的位置）
+function refit(s, rom, snd) {
+  const N = 0xD600, d = s.data, key = rom.subarray(snd + 1500, snd + 1564), old = 48;          // 前 48 位元組是原本 12 種音色的目錄，兩版相同才補
+  for (let i = d.indexOf(key[0]); i >= 0; i = d.indexOf(key[0], i + 1)) {
+    const b = i - 1500; if (b < 0 || !key.every((v, k) => d[i + k] === v)) continue;
+    for (let k = 0; k < old; k++) if (d[b + k] !== rom[snd + k]) return s;
+    const data = d.slice(); data.set(rom.subarray(snd, snd + N), b); return { ...s, data };
+  }
+  return s;
+}
 async function start(meta, bytes, resume = true) {
   const isNes = bytes[0] === 0x4e && bytes[1] === 0x45 && bytes[2] === 0x53 && bytes[3] === 0x1a;
   const next = isNes ? new NES(bytes) : await createSnes(bytes);           // 先建好，失敗時原本的遊戲不受影響
+  if (meta.snd) { const load = next.load.bind(next); next.load = s => load(s?.data ? refit(s, bytes, meta.snd) : s); }
   await autosave();
   if (audio) next.apu.setRate(audio.sampleRate);
   const auto = resume && await store('saves', 'get', meta.id + ':auto').catch(() => null);
@@ -97,7 +108,7 @@ async function openFile(file) {
 async function builtin(g, resume) {
   let b = Uint8Array.from(atob(g.rom()), c => c.charCodeAt(0));
   if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  await start({ id: g.id, name: g.name, calm: g.calm }, b, resume);
+  await start({ id: g.id, name: g.name, calm: g.calm, snd: g.snd }, b, resume);
 }
 async function play(id) {
   const own = BUILTIN.find(g => g.id === id), r = !own && await store('roms', 'get', id).catch(() => null);
