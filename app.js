@@ -15,11 +15,9 @@ function draw() {
   ctx.putImageData(image, 0, 0);
 }
 const BUILTIN = [                        // 內建的自製遊戲；ROM 改版時要換 id，舊存檔與新 ROM 不相容
-  { id: 'tenka-b3', name: '天下之卷 Version B', rom: () => TENKA_SNES_B_ROM, calm: true, snd: 0x148000 },
-  { id: 'tenka-s3', name: '天下之卷 Version A', rom: () => TENKA_SNES_ROM, calm: true, snd: 0x48000 },
-  { id: 'cloud-2', name: '雲海飛行（內建 SNES 示範）', rom: () => CLOUD_ROM },
-  { id: 'tenka-2', name: '天下之卷 NES 版（內建）', rom: () => TENKA_ROM, calm: true },
-  { id: 'demo', name: '接星狐（內建示範）', rom: () => DEMO_ROM },
+  { id: 'tenka-b4', name: '天下之卷（最新版）', rom: () => TENKA_SNES_B_ROM, calm: true, snd: 0x148000 },
+  { id: 'tenka-s3', name: '天下之卷（早期 SNES 版）', rom: () => TENKA_SNES_ROM, calm: true, snd: 0x48000 },
+  { id: 'tenka-2', name: '天下之卷（NES 版）', rom: () => TENKA_ROM, calm: true },
 ];
 let nes = null, game = null, paused = false;
 
@@ -206,13 +204,44 @@ zone($('dpad'), dirBits); zone($('right'), near);
 document.querySelectorAll('.pill').forEach(b => zone(b, () => 1 << b.dataset.b));
 document.addEventListener('contextmenu', e => { if (e.target.closest('#console')) e.preventDefault(); });
 
-const KEYS = { ArrowUp: 16, ArrowDown: 32, ArrowLeft: 64, ArrowRight: 128, KeyX: 1, KeyZ: 2, Enter: 8, ShiftRight: 4, KeyS: 256, KeyA: 512, KeyQ: 1024, KeyW: 2048 };
+// 鍵盤：每個動作一個鍵（順序同上面的位元），在選單裡可以改
+const KEYNAME = ['A', 'B', 'Select', 'Start', '上', '下', '左', '右', 'X', 'Y', 'L', 'R'], KEYORDER = [4, 5, 6, 7, 0, 1, 2, 3, 8, 9, 10, 11];
+const KEYDEF = ['ArrowLeft', 'ArrowDown', 'Space', 'Enter', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowRight', 'KeyQ', 'KeyE'];
+let keys = Array.isArray(pref.keys) && pref.keys.length === 12 ? pref.keys.slice() : KEYDEF.slice(), asking = -1, swallow = '';
+const KEYTEXT = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: '空白鍵', Enter: 'Enter', ShiftLeft: '左 Shift', ShiftRight: '右 Shift', Backspace: '倒退鍵', CapsLock: 'Caps Lock', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`' };
+const keyText = c => KEYTEXT[c] || c.replace(/^(Key|Digit)/, '').replace(/^Numpad/, '數字鍵盤 ');
+function drawKeys() {
+  $('keymap').replaceChildren(...KEYORDER.map(i => {
+    const b = document.createElement('button'), n = document.createElement('span'), k = document.createElement('kbd');
+    n.textContent = KEYNAME[i]; k.textContent = asking === i ? '按一個鍵…' : keyText(keys[i]); b.dataset.k = i; if (i > 7) b.className = 'sk'; if (asking === i) b.classList.add('ask');
+    b.setAttribute('aria-label', `${KEYNAME[i]}：${k.textContent}，按下可更改`); b.onclick = () => { ask(asking === i ? -1 : i); }; b.append(n, k); return b;
+  }));
+  const [a, b, sel, st, u, d, l, r, x, y, L, R] = keys.map(keyText), dir = [u, l, d, r].every(v => v.length === 1) ? [u, l, d, r].join(' ') : [u, d, l, r].join('、'), sk = document.createElement('span');
+  sk.className = 'sk'; sk.textContent = `，X＝${x}，Y＝${y}，L＝${L}，R＝${R}`;
+  $('keys').replaceChildren(`鍵盤：移動＝${dir}，A＝${a}，B＝${b}，Select＝${sel}，Start＝${st}`, sk, '。可在選單裡更改，也支援手把。');
+  $('hint').textContent = `移動＝${dir}　A＝${a}　B＝${b}　Start＝${st}`;
+}
+function ask(i) { asking = i; drawKeys(); if (i >= 0) $('keymap').querySelector('.ask').focus(); }
+function setKey(c) {                     // 已被別的動作用掉的鍵就互換，不會有兩個動作搶同一個鍵
+  const o = keys.indexOf(c), i = asking; if (o >= 0) keys[o] = keys[i]; keys[i] = c; setPref('keys', keys); asking = -1; drawKeys(); $('keymap').querySelector(`[data-k="${i}"]`).focus();
+  $('keynote').textContent = o >= 0 && o !== i ? `${KEYNAME[i]} 改成 ${keyText(c)}；原本用這個鍵的 ${KEYNAME[o]} 換成 ${keyText(keys[o])}。` : `${KEYNAME[i]} 改成 ${keyText(c)}。`;
+}
 addEventListener('keydown', e => {
-  if ($('sheet').open || e.ctrlKey || e.metaKey || !(e.code in KEYS)) return;
-  if (e.code === 'Enter' && e.target.closest?.('.chip')) return;                // 讓鍵盤仍能按上方按鈕
-  e.preventDefault(); if (!opened) { lift(); return; } wake(); touching = false; held.set(e.code, KEYS[e.code]); push();
-});
-addEventListener('keyup', e => { if (held.delete(e.code)) push(); });
+  document.body.classList.add('kbd');
+  if (asking >= 0) {
+    e.preventDefault(); e.stopPropagation(); swallow = e.code;
+    if (e.code === 'Escape') { $('keynote').textContent = ''; ask(-1); } else if (!e.code || /^(Tab|F\d+|Control|Meta|Alt|OS|ContextMenu)/.test(e.code)) $('keynote').textContent = '這個鍵瀏覽器要用，請換一個。'; else setKey(e.code);
+    return;
+  }
+  const i = keys.indexOf(e.code);
+  if ($('sheet').open || e.ctrlKey || e.metaKey || e.altKey || i < 0) return;
+  if ((e.code === 'Enter' || e.code === 'Space') && e.target.closest?.('.chip')) return;                // 讓鍵盤仍能按上方按鈕
+  e.preventDefault(); if (!opened) { lift(); return; } wake(); touching = false; held.set(e.code, 1 << i); push();
+}, true);
+addEventListener('keyup', e => { if (e.code === swallow) { swallow = ''; e.preventDefault(); } if (held.delete(e.code)) { e.preventDefault(); push(); } }, true);
+$('sheet').addEventListener('cancel', e => { if (asking >= 0 || swallow === 'Escape') { e.preventDefault(); if (asking >= 0) ask(-1); } });
+$('keyreset').onclick = () => { keys = KEYDEF.slice(); setPref('keys', undefined); ask(-1); $('keynote').textContent = '已恢復預設。'; };
+drawKeys();
 // 螢幕閱讀器或鍵盤的 click 沒有 pointer 事件，補一個短按
 document.querySelectorAll('[data-b]').forEach(b => b.addEventListener('click', e => { if (e.detail === 0) { held.set(b, 1 << b.dataset.b); push(); setTimeout(() => { held.delete(b); push(); }, 80); } }));
 function readPads() {
@@ -258,7 +287,7 @@ async function drawLib() {
 }
 $('menu').onclick = () => { wake(); openMenu(); };
 $('close').onclick = () => $('sheet').close();
-$('sheet').addEventListener('close', () => { volume(); $('menu').blur(); });
+$('sheet').addEventListener('close', () => { $('keynote').textContent = ''; if (asking >= 0) ask(-1); volume(); $('menu').blur(); });
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet') && e.offsetY < 0) $('sheet').close(); });
 $('save').onclick = async () => { try { await store('saves', 'put', nes.save(), game.id + ':manual'); toast('進度已儲存'); } catch (e) { toast('沒存成功：' + e.message); } $('sheet').close(); };
 $('load').onclick = async () => { try { nes.load(await store('saves', 'get', game.id + ':manual')); toast('已回到儲存點'); } catch (e) { toast(e.message); } $('sheet').close(); };
@@ -270,7 +299,7 @@ for (const [k, def] of [['sound', true], ['crt', false], ['buzz', true], ['fast'
 }
 function apply() { document.body.classList.toggle('crt', $('crt').checked); volume(); }
 apply();
-$('open').onclick = $('add').onclick = () => { wake(); $('file').click(); };
+$('add').onclick = () => { wake(); $('file').click(); };
 $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
@@ -279,8 +308,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { autosave(); audio?.suspend(); } else { if (audio) audio.resume().catch(() => {}); }
 });
 
-const first = pref.seen === 'tenka-b3' ? pref.last : 'tenka-b3';   // 新遊戲上架後第一次打開先亮相
-setPref('seen', 'tenka-b3');
+const first = pref.seen === 'tenka-b4' ? pref.last : 'tenka-b4';   // 新遊戲上架後第一次打開先亮相
+setPref('seen', 'tenka-b4');
 paused = true; $('curtain').hidden = false; wake();                  // 允許自動出聲的瀏覽器會直接開始
-play(first || 'tenka-b3').catch(() => builtin(BUILTIN[0], false)).then(() => requestAnimationFrame(loop));
+play(first || 'tenka-b4').catch(() => builtin(BUILTIN[0], false)).then(() => requestAnimationFrame(loop));
 }
