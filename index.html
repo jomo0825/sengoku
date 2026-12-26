@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>口袋八位元</title>
+<meta name="description" content="在瀏覽器裡玩的 8／16 位元掌機，內建自製戰國策略遊戲「天下之卷」。手機、電腦都能玩，免安裝。">
+<meta property="og:title" content="口袋八位元｜天下之卷">
+<meta property="og:description" content="點開就能玩的自製戰國策略遊戲，手機、電腦都可以。">
+<link rel="icon" href="images/icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f4b92e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="console">
+  <header>
+    <h1>口袋八位元</h1>
+    <button id="open" class="chip">開啟 ROM</button>
+    <button id="menu" class="chip" aria-haspopup="dialog">選單</button>
+  </header>
+
+  <section id="bezel" aria-label="遊戲畫面">
+    <canvas id="screen" width="256" height="240"></canvas>
+    <button id="curtain" hidden>點一下開始</button>
+    <p id="toast" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="left">
+    <div id="dpad" role="group" aria-label="方向鍵">
+      <svg viewBox="0 0 160 160" aria-hidden="true">
+        <circle cx="80" cy="80" r="79" class="well"/>
+        <path class="shade" d="M58 14h44a7 7 0 0 1 7 7v35h35a7 7 0 0 1 7 7v44a7 7 0 0 1-7 7h-35v35a7 7 0 0 1-7 7H58a7 7 0 0 1-7-7v-35H16a7 7 0 0 1-7-7V63a7 7 0 0 1 7-7h35V21a7 7 0 0 1 7-7z"/>
+        <path class="cross" d="M58 9h44a7 7 0 0 1 7 7v35h35a7 7 0 0 1 7 7v44a7 7 0 0 1-7 7h-35v35a7 7 0 0 1-7 7H58a7 7 0 0 1-7-7v-35H16a7 7 0 0 1-7-7V58a7 7 0 0 1 7-7h35V16a7 7 0 0 1 7-7z"/>
+        <circle cx="80" cy="80" r="17" class="dish"/>
+        <path data-d="4" class="arrow" d="M80 20l13 17H67z"/><path data-d="5" class="arrow" d="M80 140l13-17H67z"/>
+        <path data-d="6" class="arrow" d="M20 80l17-13v26z"/><path data-d="7" class="arrow" d="M140 80l-17-13v26z"/>
+      </svg>
+    </div>
+  </section>
+
+  <section id="right" role="group" aria-label="動作鍵">
+    <button class="round x" data-b="8">X</button>
+    <button class="round y" data-b="9">Y</button>
+    <button class="round b" data-b="1">B</button>
+    <button class="round a" data-b="0">A</button>
+  </section>
+
+  <section id="mid" role="group" aria-label="系統鍵">
+    <button class="pill sh" data-b="10">L</button>
+    <button class="pill" data-b="2">Select</button>
+    <button class="pill" data-b="3">Start</button>
+    <button class="pill sh" data-b="11">R</button>
+  </section>
+
+  <p id="keys">鍵盤：方向鍵移動，X 是 A，Z 是 B，Enter 是 Start，右 Shift 是 Select<span class="sk">；S 是 X，A 是 Y，Q 是 L，W 是 R</span>。也支援手把，可把 ROM 拖進來。</p>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="top"><h2 id="sheet-title"></h2><button id="close" class="chip">繼續玩</button></div>
+  <div class="grid">
+    <button id="save">儲存進度</button>
+    <button id="load">讀取進度</button>
+    <button id="reset">重新開機</button>
+    <button id="full">全螢幕</button>
+  </div>
+  <div class="opts">
+    <label><input type="checkbox" id="sound"><span>聲音</span></label>
+    <label><input type="checkbox" id="crt"><span>掃描線</span></label>
+    <label><input type="checkbox" id="buzz"><span>按鍵震動</span></label>
+    <label><input type="checkbox" id="fast"><span>三倍速</span></label>
+  </div>
+  <h3>遊戲庫</h3>
+  <ul id="lib"></ul>
+  <button id="add">加入 .nes、.sfc、.smc 或 .zip 檔</button>
+  <p class="note">遊戲和進度只存在這台裝置上。請使用你合法持有的 ROM。</p>
+  <p class="note">SNES 核心：<a href="https://github.com/snes9xgit/snes9x">Snes9x</a>（© Snes9x 開發團隊），僅限非商業使用。<a href="licenses/snes9x.txt">授權全文</a></p>
+</dialog>
+<input type="file" id="file" hidden>
+
+<script src="nes.js"></script>
+<script src="snes9x.js"></script>
+<script src="cloud.js"></script>
+<script src="tenka-snes.js"></script>
+<script src="tenka-snes-b.js"></script>
+<script src="demo.js"></script>
+<script src="tenka.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

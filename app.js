@@ -1,0 +1,275 @@
+// 介面層：畫面、聲音、觸控／鍵盤／手把、遊戲庫與存檔
+{
+const $ = id => document.getElementById(id);
+const ctx = $('screen').getContext('2d', { alpha: false });
+let image, px32;
+function sizeTo(w, h) { if (image?.width === w && image.height === h) return; $('screen').width = w; $('screen').height = h; image = ctx.createImageData(w, h); px32 = new Uint32Array(image.data.buffer); }
+sizeTo(256, 240);
+function draw() {
+  if (nes.system !== 'snes') { sizeTo(256, 240); px32.set(nes.ppu.frame); }
+  else {                                 // 高解析或交錯模式只有單邊加倍時，補齊另一邊以維持比例
+    const f = nes.pixels, w = nes.width, h = nes.height, big = w > 256 || h > 240, W = big ? 512 : 256, H = big && h <= 240 ? h * 2 : h, sx = w / W, sy = h / H;
+    sizeTo(W, H);
+    if (sx === 1 && sy === 1) px32.set(f); else for (let y = 0, o = 0; y < H; y++) for (let x = 0, l = Math.floor(y * sy) * w; x < W; x++) px32[o++] = f[l + Math.floor(x * sx)];
+  }
+  ctx.putImageData(image, 0, 0);
+}
+const BUILTIN = [                        // 內建的自製遊戲；ROM 改版時要換 id，舊存檔與新 ROM 不相容
+  { id: 'tenka-b3', name: '天下之卷 Version B', rom: () => TENKA_SNES_B_ROM, calm: true },
+  { id: 'tenka-s3', name: '天下之卷 Version A', rom: () => TENKA_SNES_ROM, calm: true },
+  { id: 'cloud-2', name: '雲海飛行（內建 SNES 示範）', rom: () => CLOUD_ROM },
+  { id: 'tenka-2', name: '天下之卷 NES 版（內建）', rom: () => TENKA_ROM, calm: true },
+  { id: 'demo', name: '接星狐（內建示範）', rom: () => DEMO_ROM },
+];
+let nes = null, game = null, paused = false;
+
+/* ---- 儲存：IndexedDB，不能用時退回記憶體 ---- */
+const mem = { roms: new Map(), saves: new Map() };
+const dbReady = new Promise(done => {
+  try {
+    const r = indexedDB.open('pocket8', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('roms'); r.result.createObjectStore('saves'); };
+    r.onsuccess = () => done(r.result); r.onerror = () => done(null);
+  } catch { done(null); }
+});
+async function store(kind, op, ...args) {
+  const db = await dbReady, m = mem[kind];
+  if (!db) {
+    if (op === 'put') return m.set(args[1], args[0]);
+    if (op === 'getAll') return [...m.values()];
+    return m[op === 'delete' ? 'delete' : 'get'](args[0]);
+  }
+  return new Promise((ok, no) => {
+    const t = db.transaction(kind, op.startsWith('get') ? 'readonly' : 'readwrite'), r = t.objectStore(kind)[op](...args);
+    t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error || new Error('儲存空間不足'));
+  });
+}
+const pref = (() => { try { return JSON.parse(localStorage.getItem('pocket8') || '{}'); } catch { return {}; } })();
+const setPref = (k, v) => { pref[k] = v; try { localStorage.setItem('pocket8', JSON.stringify(pref)); } catch { /* 無痕模式 */ } };
+
+let toastT;
+function toast(msg) { $('toast').textContent = msg; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 2400); }
+
+/* ---- 載入遊戲 ---- */
+async function unzip(b) {
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let e = b.length - 22;
+  while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('ZIP 檔案損壞');
+  let p = d.getUint32(e + 16, true);
+  for (let n = d.getUint16(e + 10, true); n--;) {
+    const len = d.getUint16(p + 28, true), name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + len));
+    if (/\.(nes|sfc|smc)$/i.test(name)) {
+      const at = d.getUint32(p + 42, true), from = at + 30 + d.getUint16(at + 26, true) + d.getUint16(at + 28, true);
+      const raw = b.subarray(from, from + d.getUint32(p + 20, true)), method = d.getUint16(p + 10, true);
+      if (method === 0) return { name, data: raw.slice() };
+      if (method !== 8) break;
+      return { name, data: new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) };
+    }
+    p += 46 + len + d.getUint16(p + 30, true) + d.getUint16(p + 32, true);
+  }
+  throw new Error('ZIP 裡沒有可讀取的 .nes、.sfc 或 .smc 檔');
+}
+function hash(b) { let h = 0x811c9dc5; for (const x of b) h = Math.imul(h ^ x, 0x01000193); return 'r' + (h >>> 0).toString(16) + b.length; }
+
+async function start(meta, bytes, resume = true) {
+  const isNes = bytes[0] === 0x4e && bytes[1] === 0x45 && bytes[2] === 0x53 && bytes[3] === 0x1a;
+  const next = isNes ? new NES(bytes) : await createSnes(bytes);           // 先建好，失敗時原本的遊戲不受影響
+  await autosave();
+  if (audio) next.apu.setRate(audio.sampleRate);
+  const auto = resume && await store('saves', 'get', meta.id + ':auto').catch(() => null);
+  if (auto) try { next.load(auto); } catch { /* 舊版存檔 */ }
+  nes = next; game = meta; document.body.classList.toggle('snes', !isNes); step = next.pal ? 1000 / 50.007 : STEP; setPref('last', meta.id); held.clear(); push(); paused = !opened; volume();
+}
+async function openFile(file) {
+  if (!file) return;
+  try {
+    if (file.size > 8 << 20) throw new Error('檔案太大，不像 NES 或 SNES 遊戲');
+    let data = new Uint8Array(await file.arrayBuffer()), name = file.name;
+    if (data[0] === 0x50 && data[1] === 0x4b) ({ name, data } = await unzip(data));
+    const meta = { id: hash(data), name: name.split('/').pop().replace(/\.(nes|sfc|smc|zip)$/i, '') };
+    await start(meta, data);
+    await store('roms', 'put', { ...meta, data }, meta.id).catch(() => toast('可以玩，但裝置空間不足，沒存進遊戲庫'));
+    if ($('sheet').open) $('sheet').close();
+    toast(meta.name);
+  } catch (e) { if ($('sheet').open) $('sheet').close(); toast('打不開：' + e.message); }
+}
+async function builtin(g, resume) {
+  let b = Uint8Array.from(atob(g.rom()), c => c.charCodeAt(0));
+  if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  await start({ id: g.id, name: g.name, calm: g.calm }, b, resume);
+}
+async function play(id) {
+  const own = BUILTIN.find(g => g.id === id), r = !own && await store('roms', 'get', id).catch(() => null);
+  if (r) await start({ id: r.id, name: r.name }, r.data); else await builtin(own || BUILTIN[0]);
+}
+async function autosave() { if (nes) await store('saves', 'put', nes.save(), game.id + ':auto').catch(() => {}); }
+
+/* ---- 聲音 ---- */
+let audio = null, gain, clock = 0;
+function wake() {
+  if (!audio) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audio = new AC({ latencyHint: 'interactive' });
+    gain = audio.createGain(); gain.connect(audio.destination); volume(); audio.onstatechange = curtain;
+    if (nes) nes.apu.setRate(audio.sampleRate);
+  }
+  if (audio.state !== 'running') audio.resume().catch(() => {});
+}
+function volume() { if (gain) gain.gain.value = !$('sound').checked ? 0 : (nes?.system === 'snes' ? 1.1 : 1.4) * ($('sheet').open ? .6 : 1); }
+// 瀏覽器要等玩家碰過畫面才准出聲：先停在開場，點一下再開始，標題音樂才不會被跳過
+let opened = false;
+function curtain() { if (audio?.state === 'running' && !opened) { opened = true; $('curtain').hidden = true; paused = false; } }
+function lift() { wake(); if (!opened) { opened = true; $('curtain').hidden = true; paused = false; } }
+for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, lift, true);     // 手機要在手指放開時才算數
+function sendAudio() {
+  if (!audio || audio.state !== 'running' || !nes.apu.n || $('fast').checked) return;
+  const now = audio.currentTime, n = nes.apu.n;
+  if (clock < now + 0.004) clock = now + 0.05;            // 斷流後重新留一點緩衝
+  if (clock > now + 0.2) return;
+  const b = audio.createBuffer(nes.apu.outR ? 2 : 1, n, audio.sampleRate);
+  if (nes.apu.outR) b.getChannelData(1).set(nes.apu.outR.subarray(0, n));
+  b.getChannelData(0).set(nes.apu.out.subarray(0, n));
+  const s = audio.createBufferSource(); s.buffer = b; s.connect(gain); s.start(clock);
+  clock += n / audio.sampleRate;
+  // 微調取樣率，讓緩衝維持在 50 毫秒左右
+  nes.apu.setRate(audio.sampleRate * (1 + Math.max(-0.005, Math.min(0.005, (0.05 - (clock - now)) * 0.1))));
+}
+
+/* ---- 主迴圈 ---- */
+const STEP = 1000 / 60.0988;
+let step = STEP, last = 0, owed = 0, ticks = 0;
+function loop(t) {
+  requestAnimationFrame(loop);
+  let dt = Math.min(t - last, 100); last = t;
+  if (!nes || paused || $('sheet').open && !game.calm) { owed = 0; return; }
+  if (Math.abs(dt - step) < 1.5) dt = step;               // 60Hz 螢幕：一次更新剛好一格
+  owed += dt;
+  let n = Math.min(4, Math.floor(owed / step + 0.01));
+  if (!n) return;
+  owed = Math.max(0, owed - n * step); if (n === 4) owed = 0;
+  readPads();
+  if ($('fast').checked) n *= 3;
+  try { while (n--) { nes.skip = n > 0; nes.frame(); sendAudio(); } }
+  catch (e) { console.error(e); paused = true; toast('這個遊戲執行時出錯了'); return; }
+  draw();
+  if (++ticks % 600 === 0) autosave();
+}
+
+/* ---- 輸入：每個來源各記一份，最後合併 ---- */
+const held = new Map();                  // 來源 → 按鍵位元；位元順序 A B Select Start 上 下 左 右 X Y L R
+const SPAD = [0x100, 1, 4, 8, 16, 32, 64, 128, 0x200, 2, 0x400, 0x800];
+let padBits = 0, shown = 0;
+function push() {
+  let v = padBits; for (const b of held.values()) v |= b;
+  if ($('sheet').open) v = 0;                    // 選單開著時按鍵不進遊戲
+  if ((v & 0x30) === 0x30) v &= ~0x30; if ((v & 0xc0) === 0xc0) v &= ~0xc0;   // 不允許同時按相反方向
+  if (nes) nes.buttons[0] = nes.system === 'snes' ? SPAD.reduce((o, b, i) => v >> i & 1 ? o | b : o, 0) : v & 255;
+  if (v === shown) return;
+  if (v & ~shown && held.size && $('buzz').checked && touching) try { navigator.vibrate?.(12); } catch { /* 不支援 */ }
+  shown = v;
+  document.querySelectorAll('[data-b]').forEach(e => e.classList.toggle('on', !!(v >> e.dataset.b & 1)));
+  document.querySelectorAll('[data-d]').forEach(e => e.classList.toggle('on', !!(v >> e.dataset.d & 1)));
+}
+let touching = false;
+function dirBits(e) {
+  const r = $('dpad').getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+  if (Math.hypot(x, y) < r.width * 0.1) return 0;
+  const o = Math.round(Math.atan2(y, x) / (Math.PI / 4)) & 7;                   // 八方向
+  return [0x80, 0xa0, 0x20, 0x60, 0x40, 0x50, 0x10, 0x90][o];
+}
+function near(e) {                       // 手指可在 A、B 之間滑動，壓在中間等於一起按
+  let bits = 0;
+  document.querySelectorAll('.round').forEach(b => { const r = b.getBoundingClientRect(); if (Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width * 0.68) bits |= 1 << b.dataset.b; });
+  return bits;
+}
+function zone(el, bits) {
+  const move = e => { if (held.has(e.pointerId)) { held.set(e.pointerId, bits(e)); push(); } };
+  const up = e => { if (held.delete(e.pointerId)) push(); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); if (!opened) return; touching = e.pointerType !== 'mouse'; wake(); try { el.setPointerCapture(e.pointerId); } catch { /* 模擬事件 */ } held.set(e.pointerId, bits(e)); push(); });
+  el.addEventListener('pointermove', move);
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, up);
+}
+zone($('dpad'), dirBits); zone($('right'), near);
+document.querySelectorAll('.pill').forEach(b => zone(b, () => 1 << b.dataset.b));
+document.addEventListener('contextmenu', e => { if (e.target.closest('#console')) e.preventDefault(); });
+
+const KEYS = { ArrowUp: 16, ArrowDown: 32, ArrowLeft: 64, ArrowRight: 128, KeyX: 1, KeyZ: 2, Enter: 8, ShiftRight: 4, KeyS: 256, KeyA: 512, KeyQ: 1024, KeyW: 2048 };
+addEventListener('keydown', e => {
+  if ($('sheet').open || e.ctrlKey || e.metaKey || !(e.code in KEYS)) return;
+  if (e.code === 'Enter' && e.target.closest?.('.chip')) return;                // 讓鍵盤仍能按上方按鈕
+  e.preventDefault(); if (!opened) { lift(); return; } wake(); touching = false; held.set(e.code, KEYS[e.code]); push();
+});
+addEventListener('keyup', e => { if (held.delete(e.code)) push(); });
+// 螢幕閱讀器或鍵盤的 click 沒有 pointer 事件，補一個短按
+document.querySelectorAll('[data-b]').forEach(b => b.addEventListener('click', e => { if (e.detail === 0) { held.set(b, 1 << b.dataset.b); push(); setTimeout(() => { held.delete(b); push(); }, 80); } }));
+function readPads() {
+  let v = 0, pads = [];
+  try { pads = navigator.getGamepads?.() || []; } catch { /* 被瀏覽器擋下 */ }
+  for (const p of pads) {
+    if (!p) continue;
+    const b = i => p.buttons[i]?.pressed;
+    v |= (b(1) ? 1 : 0) | (b(0) ? 2 : 0) | (b(8) ? 4 : 0) | (b(9) ? 8 : 0) | (b(3) ? 256 : 0) | (b(2) ? 512 : 0) | (b(4) ? 1024 : 0) | (b(5) ? 2048 : 0);
+    v |= (b(12) || p.axes[1] < -0.5 ? 16 : 0) | (b(13) || p.axes[1] > 0.5 ? 32 : 0) | (b(14) || p.axes[0] < -0.5 ? 64 : 0) | (b(15) || p.axes[0] > 0.5 ? 128 : 0);
+  }
+  if (v !== padBits) { padBits = v; push(); }
+}
+
+/* ---- 選單 ---- */
+async function openMenu() {
+  held.clear(); push();
+  $('sheet-title').textContent = game.name;
+  $('load').disabled = !await store('saves', 'get', game.id + ':manual').catch(() => null);
+  await drawLib();
+  if (!$('sheet').open) $('sheet').showModal();
+  push(); volume();                              // 回合制的遊戲不暫停，音樂繼續放、小聲一點
+}
+async function drawLib() {
+  const roms = (await store('roms', 'getAll').catch(() => [])).sort((a, b) => a.name.localeCompare(b.name));
+  $('lib').replaceChildren(...[...BUILTIN, ...roms].map(r => {
+    const li = document.createElement('li'), p = document.createElement('button');
+    p.className = 'play' + (r.id === game.id ? ' now' : ''); p.textContent = r.name;
+    p.onclick = async () => { try { if (r.id !== game.id) await play(r.id); $('sheet').close(); } catch (e) { toast('打不開：' + e.message); } };
+    li.append(p);
+    if (!r.rom) {
+      const d = document.createElement('button'); d.className = 'del'; d.textContent = '刪除'; d.setAttribute('aria-label', '刪除 ' + r.name);
+      d.onclick = async () => {
+        if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = '連同進度刪除？'; return; }
+        if (r.id === game.id) { await builtin(BUILTIN[0]); $('sheet-title').textContent = game.name; }
+        await store('roms', 'delete', r.id); await store('saves', 'delete', r.id + ':auto'); await store('saves', 'delete', r.id + ':manual');
+        $('load').disabled = !await store('saves', 'get', game.id + ':manual'); drawLib();
+      };
+      li.append(d);
+    }
+    return li;
+  }));
+}
+$('menu').onclick = () => { wake(); openMenu(); };
+$('close').onclick = () => $('sheet').close();
+$('sheet').addEventListener('close', () => { volume(); $('menu').blur(); });
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet') && e.offsetY < 0) $('sheet').close(); });
+$('save').onclick = async () => { try { await store('saves', 'put', nes.save(), game.id + ':manual'); toast('進度已儲存'); } catch (e) { toast('沒存成功：' + e.message); } $('sheet').close(); };
+$('load').onclick = async () => { try { nes.load(await store('saves', 'get', game.id + ':manual')); toast('已回到儲存點'); } catch (e) { toast(e.message); } $('sheet').close(); };
+$('reset').onclick = () => { nes.reset(); $('sheet').close(); };
+$('full').onclick = async () => { $('sheet').close(); try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch { toast('這裡不能切換全螢幕'); } };
+for (const [k, def] of [['sound', true], ['crt', false], ['buzz', true], ['fast', false]]) {
+  $(k).checked = k === 'fast' ? false : pref[k] ?? def;
+  $(k).onchange = () => { setPref(k, $(k).checked); apply(); };
+}
+function apply() { document.body.classList.toggle('crt', $('crt').checked); volume(); }
+apply();
+$('open').onclick = $('add').onclick = () => { wake(); $('file').click(); };
+$('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
+addEventListener('blur', () => { held.clear(); push(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { autosave(); audio?.suspend(); } else { if (audio) audio.resume().catch(() => {}); }
+});
+
+const first = pref.seen === 'tenka-b3' ? pref.last : 'tenka-b3';   // 新遊戲上架後第一次打開先亮相
+setPref('seen', 'tenka-b3');
+paused = true; $('curtain').hidden = false; wake();                  // 允許自動出聲的瀏覽器會直接開始
+play(first || 'tenka-b3').catch(() => builtin(BUILTIN[0], false)).then(() => requestAnimationFrame(loop));
+}
