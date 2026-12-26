@@ -15,7 +15,7 @@ function draw() {
   ctx.putImageData(image, 0, 0);
 }
 const BUILTIN = [                        // 內建的自製遊戲；ROM 改版時要換 id，舊存檔與新 ROM 不相容
-  { id: 'tenka-b4', name: '天下之卷（最新版）', rom: () => TENKA_SNES_B_ROM, calm: true, snd: 0x148000 },
+  { id: 'tenka-b5', name: '天下之卷（最新版）', rom: () => TENKA_SNES_B_ROM, calm: true, snd: 0x148000, moves: true },
   { id: 'tenka-s3', name: '天下之卷（早期 SNES 版）', rom: () => TENKA_SNES_ROM, calm: true, snd: 0x48000 },
   { id: 'tenka-2', name: '天下之卷（NES 版）', rom: () => TENKA_ROM, calm: true },
 ];
@@ -80,12 +80,41 @@ function refit(s, rom, snd) {
   }
   return s;
 }
+// 改版後的進度搬移：存檔是整台主機的快照，新版不能直接讀；把領地、兵糧、年份等數字挑出來，填進新版的標題畫面再接著玩
+const RAM = [...'RAM:131072:'].map(c => c.charCodeAt(0));
+function wram(data) { for (let i = data.indexOf(82); i >= 0; i = data.indexOf(82, i + 1)) if (RAM.every((c, k) => data[i + k] === c)) return data.subarray(i + RAM.length, i + RAM.length + 0x2000); throw new Error('存檔裡找不到記憶體'); }
+function pickState(data, at, size) {
+  const m = wram(data), g = {}; for (const k in size) g[k] = m.slice(at[k], at[k] + size[k]);
+  const me = g.me[0], y = g.year[0] | g.year[1] << 8; if (me > 10 || y < 1560 || y > 1700 || g.cur[0] > 15 || g.season[0] > 3) return null;       // 還沒選大名，沒有進度可搬
+  if (g.own.some(c => c > 10)) g.own.fill(me);                                       // 正在播全破動畫
+  else if (g.fighting[0]) {                                                          // 打到一半：出征的兵先回到原本的國
+    const n = g.bn[0] | g.bn[1] << 8, a = g.ac[0], sol = p => g.sol[p * 2] | g.sol[p * 2 + 1] << 8, c = g.cur[0];
+    const near = [...g.own.keys()].filter(p => g.own[p] === a && g.acted[p] && (p === c || TENKA_B_SAVES.adj[c] >> p & 1)).sort((p, q) => sol(p) - sol(q)), p = g.own[c] === a ? c : near[0];
+    if (p !== undefined && n && sol(p) !== n) { const v = Math.min(999, sol(p) + n); g.sol[p * 2] = v; g.sol[p * 2 + 1] = v >> 8; }
+  }
+  return g;
+}
+async function migrate(id, bytes) {
+  const M = TENKA_B_SAVES;
+  for (const slot of [':auto', ':manual']) {
+    if (await store('saves', 'get', id + slot)) continue;
+    for (const old of Object.keys(M.old)) {
+      const s = await store('saves', 'get', old + slot), g = s?.data && pickState(s.data, M.old[old], M.size); if (!g) continue;
+      const n = await createSnes(bytes), run = k => { while (k--) { n.skip = true; n.frame(); } }, tap = k => { n.buttons[0] = SPAD[3]; run(4); n.buttons[0] = 0; run(k); };
+      run(120); tap(150);                                                            // 跳過開場，停在標題
+      const t = n.save(), m = wram(t.data); for (const k in g) if (!/^(fighting|bn|ac)$/.test(k)) m.set(g[k], M.at[k]); m[M.at.resume] = 1; n.load(t); tap(120);
+      const r = n.save(); if (wram(r.data)[M.at.resume]) throw new Error('搬移沒有完成'); await store('saves', 'put', r, id + slot); moved = true; break;      // 舊存檔留著不刪
+    }
+  }
+}
+let moved = false;
 async function start(meta, bytes, resume = true) {
   const isNes = bytes[0] === 0x4e && bytes[1] === 0x45 && bytes[2] === 0x53 && bytes[3] === 0x1a;
   const next = isNes ? new NES(bytes) : await createSnes(bytes);           // 先建好，失敗時原本的遊戲不受影響
   if (meta.snd) { const load = next.load.bind(next); next.load = s => load(s?.data ? refit(s, bytes, meta.snd) : s); }
   await autosave();
   if (audio) next.apu.setRate(audio.sampleRate);
+  if (meta.moves) try { await migrate(meta.id, bytes); } catch (e) { console.error(e); }
   const auto = resume && await store('saves', 'get', meta.id + ':auto').catch(() => null);
   if (auto) try { next.load(auto); } catch { /* 舊版存檔 */ }
   nes = next; game = meta; document.body.classList.toggle('snes', !isNes); step = next.pal ? 1000 / 50.007 : STEP; setPref('last', meta.id); held.clear(); push(); paused = !opened; volume();
@@ -106,7 +135,7 @@ async function openFile(file) {
 async function builtin(g, resume) {
   let b = Uint8Array.from(atob(g.rom()), c => c.charCodeAt(0));
   if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  await start({ id: g.id, name: g.name, calm: g.calm, snd: g.snd }, b, resume);
+  await start({ id: g.id, name: g.name, calm: g.calm, snd: g.snd, moves: g.moves }, b, resume);
 }
 async function play(id) {
   const own = BUILTIN.find(g => g.id === id), r = !own && await store('roms', 'get', id).catch(() => null);
@@ -129,8 +158,9 @@ function wake() {
 function volume() { if (gain) gain.gain.value = !$('sound').checked ? 0 : (nes?.system === 'snes' ? 1.1 : 1.4) * ($('sheet').open ? .6 : 1); }
 // 瀏覽器要等玩家碰過畫面才准出聲：先停在開場，點一下再開始，標題音樂才不會被跳過
 let opened = false;
-function curtain() { if (audio?.state === 'running' && !opened) { opened = true; $('curtain').hidden = true; paused = false; } }
-function lift() { wake(); if (!opened) { opened = true; $('curtain').hidden = true; paused = false; } }
+function curtain() { if (audio?.state === 'running' && !opened) begin(); }
+function lift() { wake(); if (!opened) begin(); }
+function begin() { opened = true; $('curtain').hidden = true; paused = false; if (moved) { moved = false; toast('舊進度已經搬到新版'); } }
 for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, lift, true);     // 手機要在手指放開時才算數
 function sendAudio() {
   if (!audio || audio.state !== 'running' || !nes.apu.n || $('fast').checked) return;
@@ -308,8 +338,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { autosave(); audio?.suspend(); } else { if (audio) audio.resume().catch(() => {}); }
 });
 
-const first = pref.seen === 'tenka-b4' ? pref.last : 'tenka-b4';   // 新遊戲上架後第一次打開先亮相
-setPref('seen', 'tenka-b4');
+const first = pref.seen === 'tenka-b5' ? pref.last : 'tenka-b5';   // 新遊戲上架後第一次打開先亮相
+setPref('seen', 'tenka-b5');
 paused = true; $('curtain').hidden = false; wake();                  // 允許自動出聲的瀏覽器會直接開始
-play(first || 'tenka-b4').catch(() => builtin(BUILTIN[0], false)).then(() => requestAnimationFrame(loop));
+play(first || 'tenka-b5').catch(() => builtin(BUILTIN[0], false)).then(() => requestAnimationFrame(loop));
 }
