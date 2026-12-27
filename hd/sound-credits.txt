@@ -1,0 +1,53 @@
+天下之卷 聲音來源
+
+開場與標題音樂：Desolate Overture，以 Suno 生成，剪接：音樂/suno/make_title.py
+春季音樂：Spring Strategy，以 Suno 生成，淡出處理：音樂/suno/make_season.py
+
+夏季音樂：Summer Rice Fields，以 Suno 生成，淡出處理同上
+
+秋季音樂：Autumn Dusk Resolve，以 Suno 生成，剪接與淡出處理同上
+
+冬季音樂：Frost on the Battlefield，以 Suno 生成，剪接與淡出處理同上
+
+合戰音樂：Thundering Charge，以 Suno 生成，剪接：音樂/suno/make_battle.py
+
+部分音效使用的音色庫：
+Sonatina Symphonic Orchestra — Mattias Westlund（Creative Commons Sampling Plus 1.0）
+  https://github.com/peastman/sso
+  https://creativecommons.org/licenses/sampling+/1.0/
+VSCO 2 Community Edition — Versilian Studios（CC0 1.0）
+  https://github.com/sgossner/VSCO-2-CE
+
+換季音效、三味線：自寫樂譜，音色庫 FluidR3 GM — Frank Wen（MIT 授權），make_music.py、make_story_sound.py
+
+戰場音效（全部為 CC0 1.0，取自 OpenGameArt.org）
+重新剪接、變調、混音：make_sound.py、make_sound2.py、make_duel.py（桶狹間對決，大鼓取自 VSCO 2 CE）
+
+Medieval sound effects - Weapon impacts — Ben Jaszczak, Brian Nelson
+  https://opengameart.org/content/medieval-sound-effects-weapon-impacts
+Male Grunt/Yelling sounds — HaelDB（OGA-BY 3.0 或 CC0，採用 CC0）
+  https://opengameart.org/content/male-gruntyelling-sounds
+grunts of male death and pain — thebardofblasphemy
+  https://opengameart.org/content/grunts-male-death-and-pain
+Crowd Shouting/Speaking Ambience — StarNinjas
+  https://opengameart.org/content/crowd-shoutingspeaking-ambience
+20 Sword Sound Effects (Attacks and Clashes) — StarNinjas
+  https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+Horde War Drums loop — William Hector
+  https://opengameart.org/content/horde-war-drums-loop
+Gunshots（Black Powder）— kurt
+  https://opengameart.org/content/gunshots
+Fire Crackling — antumdeluge
+  https://opengameart.org/content/fire-crackling
+Fireplace Sound loop — pagdev
+  https://opengameart.org/content/fireplace-sound-loop
+
+法螺貝（CC0 1.0，取自 Freesound）：Snailhorn.wav — Ohrwurm
+  https://freesound.org/s/64830/
+  重新算成單聲：法螺貝/make.js
+
+片名的兵眾吶喊（CC0 1.0，取自 Freesound，疊成大軍：make_army.py）
+Crowd Yells Charge, Continues — ShangusBurger（ShaneVincent）
+  https://freesound.org/s/763823/
+Rowdy Group Hype Yell 1 — WelvynZPorterSamples
+  https://freesound.org/s/621374/

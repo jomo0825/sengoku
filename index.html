@@ -8,9 +8,14 @@
 <meta property="og:description" content="點開就能玩的自製戰國策略遊戲，手機、電腦都可以。">
 <link rel="icon" href="images/icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="images/icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="天下之卷">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a090b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main id="console">
@@ -80,15 +85,12 @@
   <ul id="lib"></ul>
   <button id="add">玩自己的 ROM（.nes、.sfc、.smc、.zip）</button>
   <p class="note">遊戲和進度只存在這台裝置上。請使用你合法持有的 ROM。</p>
+  <p class="note">高解析版的音樂、音效出處與授權：<a href="hd/sound-credits.txt">清單</a></p>
   <p class="note">SNES 核心：<a href="https://github.com/snes9xgit/snes9x">Snes9x</a>（© Snes9x 開發團隊），僅限非商業使用。<a href="licenses/snes9x.txt">授權全文</a></p>
 </dialog>
 <input type="file" id="file" hidden>
+<i id="notch"></i>
 
-<script src="nes.js?v=6"></script>
-<script src="snes9x.js?v=6"></script>
-<script src="tenka-snes.js?v=6"></script>
-<script src="tenka-snes-b.js?v=6"></script>
-<script src="tenka.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>天下之卷</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@700&display=swap">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+<header><h1><img src="img/logo.png" alt="天下之卷"></h1><button id="full" class="chip full" hidden aria-label="全螢幕"></button><button id="again" class="chip">重選大名</button><button id="mute" class="chip" aria-pressed="false">聲音：開</button><button id="end" class="chip">結束本季</button></header>
+<main>
+  <div id="stage"><div id="view"></div>
+    <p id="hint" role="status">載入中…</p><p id="date"></p>
+    <div id="cut" aria-hidden="true"><img alt="" decoding="sync"><i class="x a"></i><i class="x b"></i><p><span></span><strong></strong></p></div>
+    <i id="wash"></i><p id="banner" aria-live="polite"></p>
+  </div>
+  <section id="panel" aria-label="國家資料">
+    <div id="lord"><img alt="" decoding="sync"></div>
+    <div id="info"><h2></h2><p id="who"></p><dl></dl></div>
+    <div id="acts"><p id="note" hidden></p><div id="cmds" role="group" aria-label="指令"></div><button id="back" class="chip" hidden>返回</button></div>
+  </section>
+</main>
+<section id="fight" class="act" aria-label="合戰" hidden>
+  <div id="myBar" class="bar"><div><img alt="" decoding="sync"></div><p><span></span><strong></strong><i><u></u></i><small></small></p></div>
+  <div id="clock"><b id="day"></b><span id="wall"></span></div>
+  <div id="foeBar" class="bar foe"><div><img alt="" decoding="sync"></div><p><span></span><strong></strong><i><u></u></i><small></small></p></div>
+  <div id="duel" aria-hidden="true"></div><p id="result" aria-hidden="true"></p>
+  <div id="deck"><p id="msg" role="status"></p><div id="hand"></div><button id="flee" class="chip">退兵</button></div>
+</section>
+<section id="story" aria-label="故事" hidden>
+  <div class="bg"></div><div class="bg"></div><div id="film" aria-hidden="true"></div><div id="embers" aria-hidden="true"></div><i class="bar_ t"></i><i class="bar_ b"></i><p id="cap" role="status"></p>
+  <img id="sLord" alt=""><div id="flash"></div>
+  <div id="tally"></div><div id="mark"><img src="img/logo.png" alt="天下之卷"><i class="duo_ a"></i><i class="duo_ b"></i></div>
+  <div id="talk" role="status"><b></b><p></p></div><div id="ask"></div>
+  <button id="skip" class="chip">跳過</button>
+</section>
+<section id="gate" aria-label="標題"><div class="vista" aria-hidden="true"><i class="sky"></i><i class="ray"></i><i class="fog"></i><i class="rider"></i><i class="flags"></i><i class="dark"></i></div><div class="fly" aria-hidden="true"></div><img src="img/logo.png" alt="天下之卷"><i class="duo_ a"></i><i class="duo_ b"></i><button id="enter" class="big" disabled>載入中…</button></section>
+<div id="corner"><button id="vers" class="chip">其他版本</button><button id="full2" class="chip" hidden>全螢幕</button></div>
+<div id="veil"></div>
+<dialog id="sheet"></dialog>
+<section id="pick" aria-label="選擇大名">
+  <div id="heroes"></div>
+  <div id="card">
+    <h1><img src="img/logo.png" alt="天下之卷"></h1>
+    <h2></h2><p id="from"></p><p id="tale"></p>
+    <div id="faces" role="group" aria-label="十一位大名"></div>
+    <div id="begin"><button id="start" class="big" >以此家出陣</button><button id="cont" class="chip" hidden></button><button id="tell" class="chip">開場故事</button></div>
+  </div>
+</section>
+<script src="pixi.min.js?v=7"></script>
+<script src="unsafe-eval.min.js?v=7"></script>
+<script src="data.js?v=7"></script>
+<script src="sound.js?v=7"></script>
+<script src="lines.js?v=7"></script>
+<script src="battle.js?v=7"></script>
+<script src="fire.js?v=7"></script>
+<script src="relief.js?v=7"></script>
+<script src="story.js?v=7"></script>
+<script src="map.js?v=7"></script>
+<script>{                                  // 嵌在口袋八位元裡：請外殼打開版本選單；外殼量好瀏海的安全距離傳進來
+  const root = document.documentElement, inside = parent !== window;
+  document.getElementById('vers').onclick = async () => { if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); if (inside) parent.postMessage('tenka:menu', '*'); else location.href = '../'; };
+  addEventListener('message', e => { if (e.source === parent && Array.isArray(e.data?.safe)) e.data.safe.forEach((v, i) => root.style.setProperty('--sa-' + 'trbl'[i], (+v || 0) + 'px')); });
+}</script>
+</body>
+</html>
