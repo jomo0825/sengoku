@@ -46,7 +46,7 @@ window.makeStory = K => {
     if (on) return; open(true); const L = LINES.open, half = s => s.match(/[^。]+。/g); let fire, wind;
     try {
       // 一、黑幕
-      bgm.play('title', 1.5); await run(sl(1500)); await cap(L[0], 700, 'mid'); await run(sl(500));
+      await run(Promise.race([bgm.again('title'), sl(3000)])); await run(sl(1500));          // 等音樂真的響起才開演，畫面和曲子才對得上 await cap(L[0], 700, 'mid'); await run(sl(500));
       // 二、燃燒的京都：鏡頭從大火慢慢移到五重塔
       { const k = el('div', 'shot kyoto'); await run(Promise.race([fires.at(k, 'kyoto'), sl(4000)])); shot(k, 1700); } fire = play('fire', { v: .6, loop: true, fade: 2.4 }); await run(sl(2600)); for (const t of half(L[1])) await cap(t, 900); await run(sl(700)); fire.stop(2.2); shot(null, 1800); await run(sl(1900)); fires.off();
       // 三、畫卷展開，十一家一一著色

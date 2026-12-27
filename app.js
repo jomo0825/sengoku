@@ -125,7 +125,7 @@ async function openHd() {
 }
 function closeHd() { frame?.remove(); frame = null; document.body.classList.remove('hd'); }
 function inset() { if (!frame) return; const c = getComputedStyle($('notch')); frame.contentWindow.postMessage({ safe: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(parseFloat) }, '*'); }
-addEventListener('resize', inset);
+addEventListener('resize', inset); new ResizeObserver(inset).observe($('notch'), { box: 'border-box' }); addEventListener('fullscreenchange', () => setTimeout(inset, 300));                  // 進出全螢幕、轉向後瀏海距離變了就再傳一次
 addEventListener('message', e => { if (frame && e.source === frame.contentWindow && e.data === 'tenka:menu') openMenu(); });
 
 async function start(meta, bytes, resume = true) {
