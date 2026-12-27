@@ -15,7 +15,7 @@ function draw() {
   ctx.putImageData(image, 0, 0);
 }
 const BUILTIN = [                        // 內建的自製遊戲；ROM 改版時要換 id，舊存檔與新 ROM 不相容
-  { id: 'tenka-b5', name: '天下之卷（最新版）', rom: () => TENKA_SNES_B_ROM, calm: true, snd: 0x148000, moves: true },
+  { id: 'tenka-b6', name: '天下之卷（最新版）', rom: () => TENKA_SNES_B_ROM, calm: true, snd: 0x148000, moves: true },
   { id: 'tenka-s3', name: '天下之卷（早期 SNES 版）', rom: () => TENKA_SNES_ROM, calm: true, snd: 0x48000 },
   { id: 'tenka-2', name: '天下之卷（NES 版）', rom: () => TENKA_ROM, calm: true },
 ];
@@ -338,8 +338,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { autosave(); audio?.suspend(); } else { if (audio) audio.resume().catch(() => {}); }
 });
 
-const first = pref.seen === 'tenka-b5' ? pref.last : 'tenka-b5';   // 新遊戲上架後第一次打開先亮相
-setPref('seen', 'tenka-b5');
+const first = pref.seen === 'tenka-b6' ? pref.last : 'tenka-b6';   // 新遊戲上架後第一次打開先亮相
+setPref('seen', 'tenka-b6');
 paused = true; $('curtain').hidden = false; wake();                  // 允許自動出聲的瀏覽器會直接開始
-play(first || 'tenka-b5').catch(() => builtin(BUILTIN[0], false)).then(() => requestAnimationFrame(loop));
+play(first || 'tenka-b6').catch(() => builtin(BUILTIN[0], false)).then(() => requestAnimationFrame(loop));
 }
