@@ -94,7 +94,7 @@ body.fight header,body.fight #panel{display:none}body.fight{padding:0;grid-templ
 @media(prefers-reduced-motion:reduce){.card,#duel .face,#result.on{animation:none!important}}
 
 /* 立繪疊放：全部先載好，換人時新的一張浮上來 */
-#heroes img{position:absolute;inset:0;width:100%;height:100%;opacity:0}#heroes img.in{opacity:1;animation:hero .5s both}@keyframes hero{0%{opacity:0;transform:translateY(14px)}}#begin{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+#heroes>*{position:absolute;inset:0;width:100%;height:100%;opacity:0}#heroes>*.in{opacity:1;animation:hero .5s both}@keyframes hero{0%{opacity:0;transform:translateY(14px)}}#begin{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 /* 內政 */
 #date{position:absolute;left:14px;bottom:12px;margin:0;padding:3px 14px;background:#120f14e6;border:1px solid var(--edge);color:var(--lite);font-weight:900;font-size:18px;z-index:2;pointer-events:none}
 #end{background:var(--red);font-weight:900;border-color:var(--lite)}#end:disabled{background:#3a2f34;color:#a99;border-color:var(--edge)}#end.ready{animation:ready 1.2s infinite alternate}@keyframes ready{to{box-shadow:0 0 0 3px #f1cf7c99,0 0 18px #ffcf5c}}
@@ -115,7 +115,7 @@ button.tap{animation:tap .4s both}button.tap::after{animation:glint .46s ease-ou
 @keyframes tap{0%{scale:.97}28%{scale:.93;filter:brightness(1.35)}62%{scale:1.025}100%{scale:1}}@keyframes glint{0%{opacity:.4;--gr:14px}25%{opacity:.8}100%{opacity:0;--gr:190px}}@keyframes nope{20%{translate:-5px 0}45%{translate:5px 0}70%{translate:-3px 0}100%{translate:0 0}}
 #sheet[open]{animation:sheet .26s cubic-bezier(.2,1.2,.4,1) both}#sheet[open]~#shade{animation:dim .26s both}#sheet.out{animation:sheetout .15s both}#sheet.out~#shade{animation:dimout .15s both}@keyframes dimout{to{opacity:0}}@keyframes sheet{0%{opacity:0;transform:translateY(22px) scale(.95)}}@keyframes sheetout{to{opacity:0;transform:translateY(10px) scale(.97)}}@keyframes dim{0%{opacity:0}}
 #panel dd{transition:color .5s}#panel dd.up{color:#a8f07a}#panel dd.down{color:#ff8a78}
-@media(prefers-reduced-motion:reduce){button.tap,button.nope,#sheet[open],#sheet.out,#heroes img.in{animation:none}}
+@media(prefers-reduced-motion:reduce){button.tap,button.nope,#sheet[open],#sheet.out,#heroes>*.in{animation:none}}
 /* 標題與故事 */
 #gate,#story{position:fixed;inset:0;overflow:hidden}#gate{z-index:11;display:grid;place-content:center;justify-items:center;gap:7vh;background:linear-gradient(#0a090b55,#0a090bcc),url(img/bg_battle.webp) 50% 50%/cover;transition:opacity .6s,visibility .6s}#gate.off{opacity:0;visibility:hidden}#gate img{width:min(82vw,560px);filter:drop-shadow(0 4px 14px #000)}#gate .big{min-width:220px}
 #story{z-index:8;background:#060407;cursor:pointer}#story.clear{background:none}#story[hidden]{display:none}
@@ -184,7 +184,7 @@ body.enter header{animation:down .7s .35s cubic-bezier(.2,.9,.3,1) both}body.ent
 @keyframes down{0%{opacity:0;transform:translateY(-34px)}}@keyframes zoomin{0%{opacity:0;transform:scale(1.08)}}@keyframes fromside{0%{opacity:0;transform:translateX(70px)}}@keyframes frombelow{0%{opacity:0;transform:translateY(70px)}}@keyframes rise{0%{opacity:0;transform:translateY(16px)}}
 @media(orientation:portrait){body.enter #panel{animation-name:frombelow}}
 /* 選大名：依左右方向側滑，名牌刷過去 */
-#heroes img.in{animation:heroin .62s cubic-bezier(.16,.9,.3,1) both}@keyframes heroin{0%{opacity:0;transform:translateX(calc(var(--dir,0)*72px)) translateY(8px) scale(1.03);filter:brightness(2.2) blur(5px)}45%{filter:brightness(1.25) blur(0)}100%{opacity:1;transform:none;filter:none}}#heroes img.was{animation:heroout .34s ease-in both}@keyframes heroout{0%{opacity:1}100%{opacity:0;transform:translateX(calc(var(--dir,0)*-52px))}}
+#heroes>*.in{animation:heroin .62s cubic-bezier(.16,.9,.3,1) both}@keyframes heroin{0%{opacity:0;transform:translateX(calc(var(--dir,0)*72px)) translateY(8px) scale(1.03);filter:brightness(2.2) blur(5px)}45%{filter:brightness(1.25) blur(0)}100%{opacity:1;transform:none;filter:none}}#heroes>*.was{animation:heroout .34s ease-in both}@keyframes heroout{0%{opacity:1}100%{opacity:0;transform:translateX(calc(var(--dir,0)*-52px))}}
 #pick::before{content:"";position:absolute;inset:-6%;background:inherit;animation:breathe 22s ease-in-out infinite alternate}@keyframes breathe{100%{transform:scale(1.07) translateX(1.5%)}}#pick::after{content:"";position:absolute;left:50%;top:4%;width:70vh;height:70vh;translate:-50% 0;background:radial-gradient(circle,var(--c,#0000),#0000 64%);opacity:.42;transition:background .5s;pointer-events:none}#heroes,#card{z-index:1}#pick h1{z-index:2}
 #card h2{position:relative;isolation:isolate;padding:0 .5em}#card h2::before{content:"";position:absolute;inset:-6% -14%;z-index:-1;background:var(--c);opacity:.72;-webkit-mask:url(img/ink.png) 50%/100% 100%;mask:url(img/ink.png) 50%/100% 100%}#card h2.go::before{animation:stroke .5s cubic-bezier(.3,.7,.3,1) both}@keyframes stroke{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}
 #pick:not(.off) #faces button{animation:rise .5s calc(.15s + var(--n)*45ms) both}#pick:not(.off) #begin{animation:rise .6s .6s both}#faces button{transition:filter .25s,box-shadow .25s,border-color .25s,translate .25s,scale .2s}#faces button[aria-pressed=true]{translate:0 -4px}
