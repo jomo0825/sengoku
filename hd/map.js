@@ -260,21 +260,32 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
   const TALE = ['尾張的風雲兒，用火繩槍改寫戰場。', '甲斐之虎，風林火山的騎馬軍團。', '越後之龍，自比毘沙門天的軍神。', '相模的雄獅，坐鎮關東穩健擴張。', '駿河的名門，高雅的東海霸主。', '越前的風雅之主，一乘谷的繁華。', '美濃的巨漢，守著險要的稻葉山城。', '畿內的實力者，離京都最近的人。', '近江的年輕猛將，義無反顧。', '伊勢的劍豪大名，一刀在手。', '加賀一向宗的法主，信眾如海。'];
   const home = c => { let b = -1; for (let p = 0; p < N; p++) if (D.own[p] === c && (b < 0 || D.sol[p] * (D.cst[p] + 50) > D.sol[b] * (D.cst[b] + 50))) b = p; return b; }, faces = $('#faces'); let pickC = me;
   const choose = c => { const d = Math.sign(c - pickC), old = pickC; pickC = c; $('#heroes').style.setProperty('--dir', d); $('#pick').style.setProperty('--c', `rgb(${mix(D.color[c], [20, 8, 14], .25)})`); if (d && !calm) { go($('#pick h2')); ['#pick h2', '#from', '#tale'].forEach((q, i) => $(q).animate([{ opacity: 0, transform: `translateX(${d * 46}px)` }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 80, easing: 'cubic-bezier(.16,.9,.3,1)', fill: 'backwards' })); } const n = D.own.filter(v => v === c).length; HERO.forEach((h, i) => { h.classList.toggle('in', i === c); h.classList.toggle('was', i === old && old !== c); }); $('#pick h2').textContent = D.clans[c] + D.lords[c]; $('#from').textContent = `居城 ${D.names[home(c)]}・領地 ${n} 國・兵 ${D.sol.reduce((a, v, p) => a + (D.own[p] === c ? v : 0), 0)}`; $('#tale').textContent = TALE[c]; [...faces.children].forEach((b, i) => b.setAttribute('aria-pressed', i === c)); if (old !== c) live.fresh?.(); live.show(); };
-  // 會動的信長：載好就換掉靜態立繪；載不到、不支援 WebGL2 或玩家要求減少動態時，照舊用靜態圖
+  // 會動的大名：載好就換掉靜態立繪；載不到、不支援 WebGL2 或玩家要求減少動態時，照舊用靜態圖
+  // 大家共用一個 WebGL 畫布，畫完再貼到各自的畫布上，加再多位也只多用一個 WebGL
   const live = calm ? { show() {} } : (() => {
-    const box = $('#heroes'), view = new Application(); let nobu = null, busy_ = null, want = false, timer = 0, dead = false;
-    const tick = t => nobu.update(t.deltaMS / 1000), fit = () => { const k = Math.min(devicePixelRatio || 1, 2), w = Math.round(box.clientWidth * k), h = Math.round(box.clientHeight * k); if (!w || !h) return; view.renderer.resize(w, h); if (nobu) nobu.scale.set(w / 1024, h / 1536); if (!view.ticker.started) view.render(); };
+    const cast = [[0, Nobunaga, 'nobu'], [1, Shingen, 'shingen']].map(([c, K, as]) => ({ c, K, as, dir: K.name.toLowerCase(), v: null, job: null, bad: false, img: HERO[c], cv: Object.assign(document.createElement('canvas'), { ariaLabel: HERO[c].alt }) }));
+    const box = $('#heroes'), view = new Application(); let boot = null, want = null, act = null, timer = 0, dead = false;
+    const shut = () => $('#pick').className === 'off', swap = (l, to) => { const old = HERO[l.c]; if (old === to) return; to.className = old.className; to.style.animation = 'none'; old.replaceWith(to); HERO[l.c] = to; };       // 原地換上，不重播進場
+    const paste = l => { const s = view.canvas, d = l.cv; if (d.width !== s.width || d.height !== s.height) { d.width = s.width; d.height = s.height; } const x = l.x ??= d.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(s, 0, 0); };
+    const only = l => cast.forEach(o => { if (o.v) o.v.visible = o === l; }), draw = l => { only(l); view.render(); paste(l); };
+    const fit = () => { const k = Math.min(devicePixelRatio || 1, 2), w = Math.round(box.clientWidth * k), h = Math.round(box.clientHeight * k); if (!w || !h) return; view.renderer.resize(w, h); cast.forEach(l => l.v?.scale.set(w / 1024, h / 1536)); if (!view.ticker.started && act?.v) draw(act); };
     const quality = () => matchMedia('(pointer:fine)').matches && box.clientHeight * (devicePixelRatio || 1) > 1536 ? '2x' : '1x';           // 手機一律 1x
-    const make = () => busy_ ??= (async () => { const q = quality();
-      if (!view.renderer) { await view.init({ preference: 'webgl', backgroundAlpha: 0, antialias: true, autoStart: false, width: 8, height: 8 }); if (view.renderer.context?.webGLVersion !== 2) throw Error('沒有 WebGL2'); view.canvas.setAttribute('role', 'img'); view.canvas.setAttribute('aria-label', '織田信長'); view.canvas.addEventListener('webglcontextlost', () => { dead = true; free(); swap(IMG0); }); new ResizeObserver(fit).observe(box); }
-      const v = await Nobunaga.fromSources(Nobunaga.manifest, Object.fromEntries(Nobunaga.manifest.layers.map(l => [l.name, `img/nobunaga/${q}/${l.name}.webp`]))); if (dead) return v.destroy(); window.nobu = nobu = view.stage.addChild(v); view.ticker.add(tick); fit(); view.render(); swap(view.canvas);
-    })().catch(e => { dead = true; console.warn('信長改用靜態立繪', e); });
-    const IMG0 = HERO[0], swap = to => { const old = HERO[0]; if (old === to) return; to.className = old.className; to.style.animation = 'none'; old.replaceWith(to); HERO[0] = to; };       // 原地換上，不重播進場
-    const free = () => { view.ticker?.stop(); world.visible = true; if (!nobu) return; const tex = nobu._body.children.map(m => m.texture?.source); view.ticker.remove(tick); nobu.destroy(); window.nobu = nobu = busy_ = null; tex.forEach(t => t?.unload()); };        // 離開畫面就還回顯示記憶體
-    const show = () => { const open = $('#pick').className !== 'off', on = open && pickC === 0 && !dead && $('#gate').className === 'off'; clearTimeout(timer); world.visible = !on; if (on === want && nobu) return; want = on; if (on) make().then(() => { if (want && nobu) view.ticker.start(); }); else timer = setTimeout(() => { if (open) view.ticker?.stop(); else free(); }, 800); };
+    const start = () => boot ??= (async () => {
+      await view.init({ preference: 'webgl', backgroundAlpha: 0, antialias: true, autoStart: false, width: 8, height: 8 }); if (view.renderer.context?.webGLVersion !== 2) throw Error('沒有 WebGL2');
+      view.canvas.addEventListener('webglcontextlost', lost); view.ticker.add(t => act?.v?.update(t.deltaMS / 1000)); view.ticker.add(() => { if (act?.v) paste(act); }, null, PIXI.UPDATE_PRIORITY.UTILITY); fit(); new ResizeObserver(fit).observe(box);
+    })().catch(e => { lost(); throw e; });
+    const make = l => l.job ??= (async () => { await start(); const q = quality();
+      const v = await l.K.fromSources(l.K.manifest, Object.fromEntries(l.K.manifest.layers.map(o => [o.name, `img/${l.dir}/${q}/${o.name}.webp`]))); if (dead || shut()) { v.destroy(); l.job = null; return; }
+      window[l.as] = l.v = view.stage.addChild(v); fit(); draw(l); if (act?.v) only(act); swap(l, l.cv);
+    })().catch(e => { l.bad = true; console.warn(HERO[l.c].alt + '改用靜態立繪', e); });
+    const free = () => { view.ticker?.stop(); world.visible = true; act = null; for (const l of cast) if (l.v) { const tex = l.v._body.children.map(m => m.texture?.source); l.v.destroy(); window[l.as] = l.v = l.job = null; tex.forEach(t => t?.unload()); } };        // 離開畫面就停止更新、銷毀，還回顯示記憶體
+    const lost = () => { dead = true; free(); cast.forEach(l => swap(l, l.img)); };
+    const rest = async () => { for (const l of [...cast].sort((a, b) => (b.c === pickC) - (a.c === pickC))) if (!dead && !shut()) await make(l); };                    // 先載正在看的，再載其他位
+    const show = () => { const l = shut() || dead || $('#gate').className !== 'off' ? null : cast.find(o => o.c === pickC && !o.bad) ?? null; clearTimeout(timer); world.visible = !l; want = l;
+      if (l) make(l).then(() => { if (want !== l) return; if (!l.v) { if (l.bad) { act = null; view.ticker?.stop(); world.visible = true; } return; } act = l; only(l); view.ticker.start(); rest(); }); else timer = setTimeout(() => { if (shut()) free(); else view.ticker?.stop(); }, 800); };
     new MutationObserver(show).observe($('#pick'), { attributeFilter: ['class'] });
-    make();                                                       // 標題畫面時先載好
-    return { show, fresh: () => { HERO[0].style.animation = ''; }, view };
+    rest();                                                       // 標題畫面時先載好
+    return { show, fresh: () => cast.forEach(l => { HERO[l.c].style.animation = ''; }), view, cast };
   })();
   D.lords.forEach((l, c) => { const b = document.createElement('button'); b.style.cssText = `--c:rgb(${D.color[c]});--x:${c * 10}%;--n:${c}`; b.setAttribute('aria-label', D.clans[c] + l); b.onclick = () => { wake(); choose(c); drum(0, .3, 1.5); }; faces.append(b); });
   const fresh = c => ({ ...structuredClone({ own: D.own, sol: D.sol, trn: D.trn, agr: D.agr, com: D.com, cst: D.cst }), loy: Array(N).fill(60), gold: Array(N).fill(60), rice: Array(N).fill(90), acted: Array(N).fill(0), year: 1560, season: 0, wars: 0, kills: 0, cur: home(c), me: c, decks: D.lords.map((_, q) => Array.from({ length: q === c ? 3 : 2 }, () => rn(8))) });
