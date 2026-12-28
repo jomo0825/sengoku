@@ -80,7 +80,7 @@ window.makeStory = K => {
       // 六、年號：人物都介紹完了，時間停在這一年
       drum(0, 1.2, .6); await cap('永祿三年', 1300, 'mid year'); await run(sl(300));
       // 七、十一雙眼睛
-      const EYE = LINES.eye, g = el('div', 'shot gaze'), tall = innerHeight > innerWidth, H = innerHeight * (tall ? .76 : .8), sw = tall ? innerWidth : innerWidth / 11, sh = tall ? H / 11 : H, k = tall ? sw / 560 : Math.max(sh / 1000, sw / 330);
+      ['img/title_rider.webp', 'img/title_banners.webp', `img/title_${innerHeight > innerWidth ? 'tall' : 'wide'}.webp`].forEach(pic); const EYE = LINES.eye, g = el('div', 'shot gaze'), tall = innerHeight > innerWidth, H = innerHeight * (tall ? .76 : .8), sw = tall ? innerWidth : innerWidth / 11, sh = tall ? H / 11 : H, k = tall ? sw / 560 : Math.max(sh / 1000, sw / 330);
       EYE.forEach(([x, y], c) => g.append(css(el('i'), { '--i': c, '--c': rgb(c), 'background-image': `url(img/lord${c}.webp)`, 'background-size': `${1024 * k}px auto`, 'background-position': `${sw / 2 - x * k}px ${Math.min(0, sh * (tall ? .5 : .42) - y * k)}px` }))); shot(g, 500); for (let i = 0; i < 11; i++) drum(i * .13, .4 + i * .05, 1.1); await run(sl(1900)); await cap('十一位大名，同時望向京都。', 1100); shot(null, 1000); await run(sl(1200));
       // 八、片名
       { const v = el('div', 'shot castle'); v.append(document.querySelector('#gate .vista').cloneNode(true)); fires.at(v); shot(v, 1600); } await run(sl(2000)); mark.className = 'on logo'; drum(0, 1.2); drum(.5, 1, .9); play('army', { v: .66, t: .1 }); if (await lastShot(setStage, enter)) return;

@@ -12,9 +12,20 @@ let packed = null; window.claude?.hot?.snapshot?.(() => packed?.());
 const saved = window.claude?.hot?.data;
 
 // ---------- 按鈕手感：先看到凹下去、金光從指尖散開，0.13 秒後才執行 ----------
-let held = null; const PRESS = 130;
-addEventListener('pointerdown', e => { const b = e.target.closest?.('button'); if (!b || b.disabled) return; const r = b.getBoundingClientRect(); b.style.setProperty('--px', `${e.clientX - r.left}px`); b.style.setProperty('--py', `${e.clientY - r.top}px`); }, true);
-addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || !e.isTrusted) return; e.preventDefault(); e.stopImmediatePropagation(); if (held || b.disabled) return; held = b; wake(); const no = b.getAttribute('aria-disabled') === 'true'; b.classList.remove('tap', 'nope'); void b.offsetWidth; b.classList.add(no ? 'nope' : 'tap'); setTimeout(() => { held = null; if (b.isConnected) b.click(); }, PRESS); setTimeout(() => b.classList.remove('tap', 'nope'), 480); }, true);
+// 不靠瀏覽器的 click：手指稍微滑動、按鈕正在滑入時，手機都不會送 click，看起來就像按不下去。改成自己看「按在哪個鈕、放開時有沒有離開」
+let held = null, queued = null, lastUp = -1e4; const PRESS = 130, downs = new Map();
+const usable = b => { const d = document.querySelector('dialog[open]'); return b.isConnected && !b.disabled && b.getClientRects().length > 0 && !b.closest('[inert],.off,[hidden]') && (!d || d.contains(b) && !d.classList.contains('out')); };
+function fire(b) {
+  if (!usable(b)) return; if (held) { if (held !== b) queued = b; return; } held = b; try { wake(); } catch (e) { console.error(e); }          // 前一個還在凹下去：記著，等一下接著按
+  const no = b.getAttribute('aria-disabled') === 'true'; b.classList.remove('tap', 'nope'); void b.offsetWidth; b.classList.add(no ? 'nope' : 'tap');
+  setTimeout(() => { held = null; const q = queued; queued = null; if (usable(b)) b.click(); if (q) fire(q); }, PRESS); setTimeout(() => b.classList.remove('tap', 'nope'), 480);
+}
+// 瀏覽器說按到的是外框，但手指底下明明有按鈕：照座標把它找出來
+const under = e => { const t = e.target; return t.closest?.('button') ?? (t.nodeType === 1 && t.tagName !== 'CANVAS' ? [...t.querySelectorAll('button')].find(b => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && usable(b); }) : null); };
+addEventListener('pointerdown', e => { const b = under(e); if (!b || b.disabled || e.button > 0) return; const r = b.getBoundingClientRect(); b.style.setProperty('--px', `${e.clientX - r.left}px`); b.style.setProperty('--py', `${e.clientY - r.top}px`); downs.set(e.pointerId, { b, x: e.clientX, y: e.clientY }); }, true);
+addEventListener('pointerup', e => { const d = downs.get(e.pointerId); if (!d) return; downs.delete(e.pointerId); lastUp = performance.now(); const r = d.b.getBoundingClientRect(), m = 16; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 30 || e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m) fire(d.b); }, true);
+addEventListener('pointercancel', e => downs.delete(e.pointerId), true);
+addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || !e.isTrusted) return; e.preventDefault(); e.stopImmediatePropagation(); if (performance.now() - lastUp > 700 || !e.detail) fire(b); }, true);          // 只剩鍵盤和輔助工具的 click
 
 // ---------- 聲音：CC0 的真實錄音混成（make_sound.py），打包在 sound.js ----------
 let ac, out, muted = false; const buf = {};
@@ -106,7 +117,7 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
 
   // ---------- 動畫小工具 ----------
   const jobs = new Set(); let speed = 1, now = 0;
-  const tween = (ms, f) => new Promise(r => { let t = 0; const j = dt => { t = Math.min(1, t + dt / ms); f(t); if (t === 1) { jobs.delete(j); r(); } }; jobs.add(j); }), wait = ms => tween(ms, () => {}), ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+  const tween = (ms, f) => new Promise(r => { let t = 0; const j = dt => { t = Math.min(1, t + dt / ms); try { f(t); } catch (e) { console.error(e); t = 1; } if (t === 1) { jobs.delete(j); r(); } }; jobs.add(j); }), wait = ms => tween(ms, () => {}), ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
   const look = (x, y, z, ms) => { const a = { ...cam }; return tween(calm ? 1 : ms, t => { t = ease(t); cam.x = a.x + (x - a.x) * t; cam.y = a.y + (y - a.y) * t; cam.z = a.z + (z - a.z) * t; clampCam(); }); };
   const puff = (x, y, o = {}) => { const s = fx.addChild(new Sprite(o.tex || glowTex)); s.anchor.set(.5); s.position.set(x, y); s.tint = o.tint ?? 0xd8c090; if (o.add) s.blendMode = 'add'; const a = o.a ?? .5, z = o.z ?? .3, vx = o.vx ?? rnd(-10, 10), vy = o.vy ?? -14, g = o.g ?? 0; s.rotation = o.r ?? 0; s.scale.set(z); s.alpha = a; tween(o.ms ?? 700, t => { s.position.set(x + vx * t, y + vy * t + g * t * t); s.scale.set(z * (1 + t * (o.grow ?? 1))); s.alpha = a * (1 - t); if (t === 1) s.destroy(); }); };
 
@@ -172,9 +183,10 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
     let res = null; const el = (t, o = {}) => Object.assign(document.createElement(t), o), f = el('form', { method: 'dialog' }), hint = el('p', { className: 'note' }), val = {}, upd = () => { hint.textContent = note ? note(val) : ''; hint.hidden = !note; }; f.append(el('h3', { textContent: title })); if (card != null) { const i = el('i', { className: 'face' }); i.style.setProperty('--i', card); f.append(i); } if (text) f.append(el('p', { textContent: text }));
     (opts || []).forEach((o, i) => { const b = el('button', { type: 'button', className: 'opt', disabled: !!o.off }); b.append(el('b', { textContent: o.name }), el('span', { textContent: o.off || o.sub })); b.onclick = () => { res = i; shut(); }; f.append(b); });
     (fields || []).forEach(d => { val[d.key] = d.val; const l = el('label'), out_ = el('output', { textContent: d.val }), s = el('input', { type: 'range', min: 0, max: d.max, value: d.val }); s.setAttribute('aria-label', d.name); s.oninput = () => { val[d.key] = +s.value; out_.textContent = s.value; upd(); }; l.append(el('span', { textContent: d.name }), s, out_); f.append(l); }); f.append(hint);
-    const row = el('div', { className: 'row' }), no = el('button', { type: 'button', className: 'chip', textContent: fields || opts ? '返回' : '關閉' }); no.onclick = shut; row.append(no); if (fields || ok && !opts && card == null) { const y = el('button', { type: 'button', className: 'big', textContent: ok }); y.onclick = () => { res = fields ? val : true; shut(); }; row.append(y); } f.append(row); [...f.children].forEach((e, i) => e.style.setProperty('--n', i)); dlg.replaceChildren(f); upd(); dlg.onclose = () => done(res); dlg.showModal();
+    const row = el('div', { className: 'row' }), no = el('button', { type: 'button', className: 'chip', textContent: fields || opts ? '返回' : '關閉' }); no.onclick = shut; row.append(no); if (fields || ok && !opts && card == null) { const y = el('button', { type: 'button', className: 'big', textContent: ok }); y.onclick = () => { res = fields ? val : true; shut(); }; row.append(y); } f.append(row); [...f.children].forEach((e, i) => e.style.setProperty('--n', i)); dlg.replaceChildren(f); upd(); dlg.onclose = () => done(res); dlg.show();          // 不用 showModal：Chrome 關掉它之後，偶爾忘了讓底下的按鈕恢復可點（亮著卻按不到）
   });
-  const shut = () => { dlg.classList.add('out'); setTimeout(() => { dlg.classList.remove('out'); dlg.close(); }, calm ? 0 : 150); };
+  const shut = () => { if (dlg.classList.contains('out')) return; dlg.classList.add('out'); setTimeout(() => { dlg.classList.remove('out'); dlg.close(); }, calm ? 0 : 150); };
+  document.addEventListener('keydown', e => { if (!dlg.open) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } }, true); document.addEventListener('focusin', e => { if (dlg.open && !dlg.contains(e.target)) dlg.querySelector('input,button')?.focus(); });
   const poor = (p, n) => gold[p] < n ? `金不夠，需要 ${n}` : '';
   const done1 = (p, text, name, v, color, tint) => { acted[p] = 1; refresh(); say(`${D.names[p]}：${name}${v >= 0 ? '提升了' : '下降'} ${Math.abs(v)}`); burst(p, tint); pop(p, `${text} +${v}`, color); };
   const CMD = [
@@ -189,7 +201,7 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
     ['謀略', '金40', p => poor(p, 40) || (!near(p).some(q => own[q] !== me) && '沒有相鄰的敵國'), p => aim('plot')],
     ['出兵', '耗米', p => sol[p] < 2 ? '兵力不足' : '', p => aim('war')]];
   const cmds = $('#cmds'); CMD.forEach(([n, s], i) => { const b = document.createElement('button'); b.append(Object.assign(document.createElement('b'), { textContent: n }), Object.assign(document.createElement('small'), { textContent: s })); b.style.setProperty('--ic', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9][i]); if (i === 9) b.className = 'war'; b.onclick = () => run(i); cmds.append(b); });
-  async function run(i) { wake(); if (busy || over) return; const p = cur, why = acted[p] ? '這一國本季已經行動過了' : CMD[i][2](p); if (why) { say(why); drum(0, .35, .7); return; } await CMD[i][3](p); if (mode === 'idle') save(); if (mode === 'idle' && acted[p]) wait(1500).then(() => { if (!busy && mode === 'idle') say(tip()); }); }
+  async function run(i) { wake(); if (busy && !over) { say('行動進行中，請稍候…點地圖可加速'); return; } if (over) return; const p = cur, why = acted[p] ? '這一國本季已經行動過了' : CMD[i][2](p); if (why) { say(why); drum(0, .35, .7); return; } await CMD[i][3](p); if (mode === 'idle') save(); if (mode === 'idle' && acted[p]) wait(1500).then(() => { if (!busy && mode === 'idle') say(tip()); }); }
   const free = () => own.reduce((a, c, p) => a + (c === me && !acted[p]), 0), tip = () => over ? '按「重選大名」再玩一次' : free() ? `還有 ${free()} 國可以行動` : '全部行動完畢，請按「結束本季」';
 
   async function plot(p, t) {
@@ -198,9 +210,9 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
   }
   const gloom = t => { drum(0, 1, .6); cam.shake = 6; for (let i = 0; i < 18; i++) puff(D.x[t] + rnd(-50, 50), D.y[t] + rnd(-26, 20), { tint: [0x5a2a78, 0xc03020][i & 1], a: .7, z: rnd(.2, .5), vy: rnd(-70, -20), ms: rnd(800, 1500) }); };
   async function war(p, t) {
-    if (own[t] === me) { const r = await sheet({ title: `運往${D.names[t]}`, fields: [['sol', '兵', sol, 1], ['rice', '米', rice, 2], ['gold', '金', gold, 2]].map(([key, name, a, d]) => { const max = Math.min(a[p], 999 - a[t]); return { key, name, max, val: Math.floor(max / d) }; }), ok: '出發' }); if (!r || !(r.sol + r.rice + r.gold)) return cancel(); sol[p] -= r.sol; join(t, r.sol, trn[p]); rice[p] -= r.rice; rice[t] += r.rice; gold[p] -= r.gold; gold[t] += r.gold; acted[p] = 1; mode = 'idle'; clearReach(); busy = true; const s = [0, 1, 2].map(i => Object.assign(soldier(me, D.x[p], D.y[p], D.x[t] >= D.x[p] ? 1 : -1), { d: i })), feet = play('march', { v: .5, loop: true }); drum(0, .5); await lag(); await tween(1500, k => s.forEach(v => { const q = Math.max(0, Math.min(1, k * 1.2 - v.d * .1)); step(v, D.x[p] + (D.x[t] - D.x[p]) * q, D.y[p] + (D.y[t] - D.y[p]) * q + 16); v.alpha = Math.min(1, q * 9, (1 - q) * 9); })); feet.stop(.3); s.forEach(v => v.destroy()); busy = false; select(t); say(`隊伍抵達${D.names[t]}`); save(); return; }
+    if (own[t] === me) { const r = await sheet({ title: `運往${D.names[t]}`, fields: [['sol', '兵', sol, 1], ['rice', '米', rice, 2], ['gold', '金', gold, 2]].map(([key, name, a, d]) => { const max = Math.min(a[p], 999 - a[t]); return { key, name, max, val: Math.floor(max / d) }; }), ok: '出發' }); if (!r || !(r.sol + r.rice + r.gold)) return cancel(); sol[p] -= r.sol; join(t, r.sol, trn[p]); rice[p] -= r.rice; rice[t] += r.rice; gold[p] -= r.gold; gold[t] += r.gold; acted[p] = 1; mode = 'idle'; clearReach(); busy = true; refresh(); const s = [0, 1, 2].map(i => Object.assign(soldier(me, D.x[p], D.y[p], D.x[t] >= D.x[p] ? 1 : -1), { d: i })), feet = play('march', { v: .5, loop: true }); drum(0, .5); await lag(); await tween(1500, k => s.forEach(v => { const q = Math.max(0, Math.min(1, k * 1.2 - v.d * .1)); step(v, D.x[p] + (D.x[t] - D.x[p]) * q, D.y[p] + (D.y[t] - D.y[p]) * q + 16); v.alpha = Math.min(1, q * 9, (1 - q) * 9); })); feet.stop(.3); s.forEach(v => v.destroy()); busy = false; select(t); say(`隊伍抵達${D.names[t]}`); save(); return; }
     if (rice[p] < 1) { cancel(); say('沒有兵糧，無法遠征'); return; } const max = Math.min(sol[p], rice[p] * 5 + 4), r = await sheet({ title: `進攻${D.names[t]}`, text: `敵軍 ${sol[t]} 人・訓練 ${trn[t]}・城防 ${cst[t]}${rice[t] ? '' : '・斷糧中'}`, fields: [{ key: 'n', name: '出兵', max, val: Math.max(1, Math.floor(max * .8)) }], note: v => `耗米 ${Math.floor(v.n / 5)}，留守 ${sol[p] - v.n} 人`, ok: '出陣' }); if (!r || !r.n) return cancel();
-    busy = true; const { win, got } = await attack(p, t, r.n); speed = 1; mode = 'idle'; const end = await judge(); busy = false; if (end) return; select(win ? t : p); say(got ? `得到軍略牌「${got}」！` : tip()); save();
+    busy = true; refresh(); const { win, got } = await attack(p, t, r.n); speed = 1; mode = 'idle'; const end = await judge(); busy = false; if (end) return; select(win ? t : p); say(got ? `得到軍略牌「${got}」！` : tip()); save();
   }
 
   // ---------- 敵國的回合 ----------
@@ -260,7 +272,7 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
   function reopen() { if (busy) return; cancel(); choose(me); const v = load(); $('#cont').hidden = !v; if (v) $('#cont').textContent = `繼續：${D.clans[v.me]}家 ${v.year} 年${SPAN[v.season]}`; $('#pick').className = ''; if ($('#gate').className === 'off') bgm.play('title'); $('main').inert = $('header').inert = true; }
   const launch = f => wipe(() => { f(); document.body.classList.add('enter'); setTimeout(() => document.body.classList.remove('enter'), 1900); });
   $('#start').onclick = () => { wake(); play('horn', { v: .7 }); launch(() => begin(fresh(pickC))); }; $('#cont').onclick = () => { wake(); play('horn', { v: .7 }); const v = load(); if (v) launch(() => begin(v)); }; $('#again').onclick = () => { if (!busy) wipe(reopen); }; const film = async () => { $('#pick').className = 'off'; let on = false; const enter = () => { if (on) return; on = true; $('#pick').className = ''; HERO.forEach(h => h.classList.remove('in', 'was')); void $('#heroes').offsetWidth; choose(pickC); }; await story.intro(() => { HERO.forEach(h => h.classList.remove('in', 'was')); $('#pick').className = ''; }, enter); enter(); bgm.play('title'); bgm.load('spring'); }; $('#tell').onclick = film;
-  $('#enter').onclick = () => { wake(); $('#gate').className = 'off'; story.fires.off(); return film(); }; $('#end').onclick = endSeason;
+  $('#enter').onclick = () => { wake(); $('#gate').className = 'off'; story.fires.off(); return film(); }; $('#end').onclick = () => endSeason().catch(oops); $('#about').onclick = async () => { const mail = 'jomo0825@gmail.com'; if (await sheet({ title: '傅子恒', text: '中原大學資訊管理學系 副教授\n「天下之卷」作者\n歡迎來信聊遊戲、教學或合作', opts: [{ name: '寫信給我', sub: mail }] }) === 0) location.href = 'mailto:' + mail; };
 
   // ---------- 選國與面板 ----------
   // 數字不會突然跳掉：同一國的數值變了，就在半秒內滾到新的值並亮一下
@@ -275,14 +287,15 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
   function clearReach() { prov.forEach(o => o.dim = 0); }
   let kind = 'war';
   function aim(k) { kind = k; mode = 'aim'; prov.forEach((o, q) => o.dim = q === cur ? 0 : adj(cur, q) ? own[q] !== me ? -1 : k === 'war' ? -2 : 1 : 1); say(k === 'war' ? `從${D.names[cur]}：點敵國進攻，點自己的國家可以調兵運糧` : `從${D.names[cur]}用計：點一個發亮的敵國`); refresh(); center(cur, 1, 400); }
+  const oops = e => { console.error(e); busy = false; speed = 1; mode = 'idle'; clearReach(); refresh(); say(tip()); };          // 萬一中途出錯，把按鈕還給玩家
   function cancel() { if (busy) return; mode = 'idle'; clearReach(); say(tip()); refresh(); }
-  function tap(p) { if (busy) { speed = 3.5; return; } if (p < 0) return; if (mode === 'aim') { if (prov[p].dim < 0) return kind === 'war' ? war(cur, p) : plot(cur, p); if (p === cur) return cancel(); say(own[p] === me ? '請選敵國' : `${D.names[p]}不相鄰，到不了`); drum(0, .35, .7); return; } select(p); if (own[p] === me) say(tip()); }
+  function tap(p) { if (busy) { speed = 3.5; return; } if (p < 0) return; if (mode === 'aim') { if (prov[p].dim < 0) return (kind === 'war' ? war(cur, p) : plot(cur, p)).catch(oops); if (p === cur) return cancel(); say(own[p] === me ? '請選敵國' : `${D.names[p]}不相鄰，到不了`); drum(0, .35, .7); return; } select(p); if (own[p] === me) say(tip()); }
   $('#back').onclick = cancel; $('#mute').onclick = e => { muted = !muted; if (out) out.gain.value = muted ? 0 : .95; e.target.textContent = muted ? '聲音：關' : '聲音：開'; e.target.setAttribute('aria-pressed', muted); };
 
   // 觸控：點選、拖曳、雙指與滾輪縮放
   const pts = new Map(); let moved = 0, pinch = 0; const cv = $('#stage'), local = e => { const r = app.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, toWorld = (x, y) => [(x - world.x) / world.scale.x, (y - world.y) / world.scale.y];
   const nearest = (x, y) => { let b = -1, d = 42; for (let p = 0; p < N; p++) { const k = Math.hypot(x - D.x[p], y - D.y[p] + 16); if (k < d) { d = k; b = p; } } return b < 0 ? at(x, y) : b; };
-  cv.addEventListener('pointerdown', e => { wake(); if (!pts.size) moved = 0; pts.set(e.pointerId, local(e)); pinch = 0; });
+  cv.addEventListener('pointerdown', e => { wake(); if (e.isPrimary) pts.clear(); if (!pts.size) moved = 0; pts.set(e.pointerId, local(e)); pinch = 0; });
   addEventListener('pointermove', e => { const o = pts.get(e.pointerId), n = local(e); if (!o) { hover = e.pointerType === 'mouse' && e.target === app.canvas ? nearest(...toWorld(...n)) : -1; return; } moved += Math.hypot(n[0] - o[0], n[1] - o[1]); pts.set(e.pointerId, n); if (busy) return;
     if (pts.size === 1 && moved > 8) { cam.x -= (n[0] - o[0]) / world.scale.x; cam.y -= (n[1] - o[1]) / world.scale.y; } else if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cam.z = Math.max(1, Math.min(2.6, cam.z * d / pinch)); pinch = d; } clampCam(); });
   const up = e => { const o = pts.get(e.pointerId); pts.delete(e.pointerId); if (o && e.type === 'pointerup' && moved <= 8) tap(nearest(...toWorld(...o))); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);

@@ -35,9 +35,13 @@ SNES 與 NES 版的電腦鍵盤：W A S D 移動，← 是 A（確定），↓ �
 
 遊戲和進度只存在你自己的裝置上，不會上傳。
 
+## 作者
+
+傅子恒，中原大學資訊管理學系副教授。歡迎來信聊遊戲、教學或合作：[jomo0825@gmail.com](mailto:jomo0825@gmail.com)
+
 ## 授權與出處
 
-- 本專案自製的部分（遊戲、圖像、劇情、SNES 與 NES 版音樂、網頁介面）© 2026 jomo0825，採用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant)：可以分享和修改，但要註明出處，且不得用於商業用途。全文見 [LICENSE](LICENSE)。
+- 本專案自製的部分（遊戲、圖像、劇情、SNES 與 NES 版音樂、網頁介面）© 2026 傅子恒，採用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant)：可以分享和修改，但要註明出處，且不得用於商業用途。全文見 [LICENSE](LICENSE)。
 - 下列第三方元件不在此授權範圍內，各依自己的授權。
 - **整包一起使用時僅限非商業用途。** SNES 模擬核心是 [Snes9x](https://github.com/snes9xgit/snes9x)（© Snes9x 開發團隊），其授權不允許商業使用，全文見 [licenses/snes9x.txt](licenses/snes9x.txt)。WebAssembly 版本來自 [@wasm-gaming/snes9x-wasm](https://www.npmjs.com/package/@wasm-gaming/snes9x-wasm)（包裝程式為 MIT 授權）。
 - 遊戲文字的點陣字：[GNU Unifont](https://unifoundry.com/unifont/)，見 [licenses/gnu-unifont.txt](licenses/gnu-unifont.txt)。
