@@ -48,6 +48,7 @@ SNES 與 NES 版的電腦鍵盤：W A S D 移動，← 是 A（確定），↓ �
 - 標題與其他大字：[Yuji Boku](https://github.com/Kinutafontfactory/Yuji)（SIL OFL 1.1）與文鼎 PL 中楷（Arphic Public License），見 [licenses](licenses)。
 - 介面字型由 Google Fonts 載入：DotGothic16、Noto Sans TC。
 - 高解析版與 SNES 版的人物、場景圖以 GPT Image 生成，再加工成遊戲素材。
+- 高解析版立繪上的家紋參考 Wikimedia Commons 的圖樣重繪：織田木瓜、上杉笹、丸の内に二つ引、三つ盛木瓜、三階菱に五つ釘抜（Mukai）、三つ盛亀甲に花菱（Wikiwikiyarou，改自 Mukai），皆為 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.zh-hant)；八藤參考発光大王堂的圖樣。
 - 高解析版的六首背景音樂以 [Suno](https://suno.com) 生成後剪接，**不包含在上面的 CC 授權裡**，僅供本遊戲非商業使用，請勿另外取用。
 - 高解析版的音效取自 OpenGameArt、Freesound 等處，出處與各自的授權見 [hd/sound-credits.txt](hd/sound-credits.txt)。
 - 高解析版的繪圖引擎：[PixiJS](https://pixijs.com)（MIT），見 [hd/pixi-license.txt](hd/pixi-license.txt)。

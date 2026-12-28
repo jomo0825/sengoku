@@ -339,8 +339,6 @@ main{grid-template-columns:minmax(0,1fr) 288px}header{top:calc(var(--sa-t,env(sa
 @media(orientation:portrait){#pick h1 img{width:min(178px,calc(100vw - 246px));height:auto}}
 @media(max-height:479px) and (orientation:landscape){#card{padding-right:calc(var(--sa-r,env(safe-area-inset-right,0px)) + 16px)}}
 /* ---- 作者 ---- */
-#about{position:fixed;z-index:2;left:50%;translate:-50% 0;bottom:calc(var(--sa-b,env(safe-area-inset-bottom,0px)) + 12px);min-height:44px;padding:0 16px;background:none;color:#f4e8c8d9;font-size:15px;letter-spacing:.08em;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 12px #000}
-@media(orientation:landscape){#about{left:calc(var(--sa-l,env(safe-area-inset-left,0px)) + 14px);translate:none}}
 #sheet p{white-space:pre-line}
 button{touch-action:none}
 #gate.off,#pick.off{pointer-events:none}
