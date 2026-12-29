@@ -81,7 +81,7 @@ body.fight header,body.fight #panel{display:none}body.fight{padding:0;grid-templ
 .card{width:var(--w);padding:0;background:none;display:grid;gap:4px;animation:deal .32s both;animation-delay:calc(var(--k)*45ms);transition:translate .14s}.card span{font-weight:700;font-size:16px;line-height:1.5;color:var(--paper);background:#120f14;border:1px solid #6b5426}.card.spell span{color:#1a1208;background:var(--edge)}
 .card .face{box-shadow:0 5px 14px #000a}.card:hover,.card:focus-visible,.card.sel{translate:0 -10px}.card.sel .face,.card.good .face{box-shadow:0 0 0 3px var(--lite),0 0 22px #ffcf5c}.card.good span{color:#1a1208;background:var(--lite)}.card.gone{opacity:0;translate:0 -60px;transition:.3s}
 @keyframes deal{0%{opacity:0;transform:translateY(60px)}}
-#flee{position:absolute;right:calc(var(--sa-r,env(safe-area-inset-right,0px)) + 14px);bottom:calc(var(--sa-b,env(safe-area-inset-bottom,0px)) + 14px)}.act #flee{visibility:hidden}
+#orders{position:absolute;right:calc(var(--sa-r,env(safe-area-inset-right,0px)) + 14px);bottom:calc(var(--sa-b,env(safe-area-inset-bottom,0px)) + 14px)}.act #orders{visibility:hidden}
 #duel{position:absolute;left:50%;top:36%;translate:-50% -50%;display:flex;align-items:center;gap:22px;visibility:hidden;pointer-events:none}#duel.on{visibility:visible}#duel .face{width:min(170px,30vw);box-shadow:0 12px 40px #000c}#duel em{font:900 34px "Noto Serif TC",serif;color:#fff;text-shadow:0 0 8px #000,0 2px 0 #000}
 #duel.flip .face{animation:turn .6s both}#duel .solo{animation:drop .4s both}#duel .best{box-shadow:0 0 0 4px var(--lite),0 0 44px #ffcf5c;scale:1.1;transition:.2s}#duel .worst{filter:brightness(.4) saturate(.4);scale:.92;transition:.25s}
 @keyframes turn{0%{transform:perspective(700px) rotateY(180deg) scale(.7);background-position:100% 0}49%{background-position:100% 0}50%{background-position:calc(var(--i)*100%/11) 0}100%{transform:none}}
@@ -346,4 +346,14 @@ button{touch-action:none}
 @media(max-height:479px){#sheet button{touch-action:manipulation}}
 /* 兩家對峙的人名：獨立一層，蓋在人像、刀光、地名之上，跟著自己那一半滑進來 */
 .who_{z-index:3!important}.who_.a{animation:fromL 1.5s cubic-bezier(.16,.9,.3,1) both}.who_.b{animation:fromR 1.5s cubic-bezier(.16,.9,.3,1) both}
+/* 合戰：訓練、城防一直顯示；軍略牌的使用／取消；自動 */
+#orders{display:flex;gap:8px;z-index:2}
+.bar em{font-style:normal;display:flex;gap:4px 12px;flex-wrap:wrap;font-size:16px;line-height:1.35;padding-top:3px;font-weight:700;color:#d9cdb4}.bar em span{font-size:inherit;color:inherit}.bar em b{color:#fff;font-family:"Noto Sans TC",Arial,sans-serif;font-variant-numeric:tabular-nums}.foe em{justify-content:flex-end}
+.ask_{display:inline-flex;gap:8px;margin-left:12px;vertical-align:middle}.ask_ .chip{min-height:40px;min-width:68px}.ask_ .use{color:var(--lite)}
+@media(max-width:700px){.bar em{font-size:13px;gap:0 8px}.ask_{margin-left:8px}#clock{top:calc(var(--sa-t,env(safe-area-inset-top,0px)) + 124px)}}
+@media(max-height:479px) and (orientation:landscape){.bar em{font-size:12px;gap:0 8px;padding-top:1px}.ask_ .chip{min-height:34px}}
+#wall{display:none}
+@media(max-width:700px){.bar em{flex-wrap:nowrap;white-space:nowrap}.foe em{margin-left:-20px}.ask_{display:flex;justify-content:center;margin:4px 0 2px}}
+@media(max-width:374px){.bar em{font-size:12px;gap:0 6px}}
+#sheet .warn{margin:0;padding:8px 12px;font-weight:700;color:#ffd27a;background:#5a1a10aa;border-left:4px solid #e8a23a;text-align:left}#unpact{justify-self:center}
 #corner{position:fixed;z-index:12;right:calc(var(--sa-r,0px) + 12px);top:calc(var(--sa-t,0px) + 10px);display:none;gap:8px}#gate:not(.off)~#corner,body:has(#pick:not(.off)) #corner{display:flex}body:has(#story:not([hidden])) #corner{display:none}#corner #full2{position:static;display:block}#corner #full2[hidden]{display:none}
