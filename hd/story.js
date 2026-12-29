@@ -55,15 +55,15 @@ window.makeStory = K => {
   async function intro(setStage, enter) {
     if (on) return; open(true); const L = LINES.open, half = s => s.match(/[^。]+。/g); let fire, wind;
     try {
-      // 一、黑幕
-      await run(Promise.race([bgm.again('title'), sl(3000)])); K.quiet?.('fetch'); await run(sl(1500));          // 等音樂真的響起才開演，畫面和曲子才對得上 await cap(L[0], 700, 'mid'); await run(sl(500));
+      // 一、黑幕：等音樂真的響起才開演，畫面和曲子才對得上（到川中島為止的長度要和音樂對齊，加減字幕時，總長要維持不變）
+      await run(Promise.race([bgm.again('title'), sl(3000)])); K.quiet?.('fetch'); await run(sl(800)); await cap(L[0], 500, 'mid');
       // 二、燃燒的京都：鏡頭從大火慢慢移到五重塔
-      { const k = el('div', 'shot kyoto'); await run(Promise.race([fires.at(k, 'kyoto'), sl(4000)])); shot(k, 1700); } fire = play('fire', { v: .6, loop: true, fade: 2.4 }); await run(sl(2600)); for (const t of half(L[1])) await cap(t, 900); await run(sl(700)); fire.stop(2.2); shot(null, 1800); await run(sl(1900)); fires.off();
+      { const k = el('div', 'shot kyoto'); await run(Promise.race([fires.at(k, 'kyoto'), sl(4000)])); shot(k, 1700); } fire = play('fire', { v: .6, loop: true, fade: 2.4 }); await run(sl(1500)); for (const t of half(L[1])) await cap(t, 800); await run(sl(400)); fire.stop(1.8); shot(null, 1400); await run(sl(1500)); fires.off();
       // 三、畫卷展開，十一家一一著色
       const s = scroll(), name = s.querySelector('.name'), order = D.lords.map((_, c) => c).sort((a, b) => D.x[home(a)] - D.x[home(b)]), land = inks(s), parts = order.map(c => { const p = home(c), t = css(el('b', 'tag', { textContent: D.clans[c] }), { ...at(p), '--c': rgb(c) }); s.paper.append(t); return [c, p, t]; });
-      shot(s, 900); play('march', { v: .001 }); await run(sl(3000)); let done = false;
-      const paint = (async () => { for (const [c, p, t] of parts) { if (!s.isConnected) return; t.classList.add('in'); land.clan(c, p, 850); drum(0, .62, 1 + (c % 4) * .05); name.className = 'name'; void name.offsetWidth; name.textContent = full(c); css(name, { '--c': rgb(c) }); name.className = 'name on'; await sl(1000); } done = true; })();
-      for (const t of half(L[2])) await cap(t, 1700); if (!done) await run(paint); name.className = 'name'; s.classList.add('glow'); relief?.prep(1); relief?.prep(2); await run(sl(1600));
+      shot(s, 900); play('march', { v: .001 }); await run(sl(2400)); let done = false;
+      const paint = (async () => { for (const [c, p, t] of parts) { if (!s.isConnected) return; t.classList.add('in'); land.clan(c, p, 850); drum(0, .62, 1 + (c % 4) * .05); name.className = 'name'; void name.offsetWidth; name.textContent = full(c); css(name, { '--c': rgb(c) }); name.className = 'name on'; await sl(900); } done = true; })();
+      for (const t of half(L[2])) await cap(t, 1300); if (!done) await run(paint); name.className = 'name'; s.classList.add('glow'); relief?.prep(1); relief?.prep(2); await run(sl(1200));
       // 四、有交集的兩家同框，用史實介紹：敵對的隔著刀光，結盟的並肩
       const duo = async (a, b, epi, place, when, lines, foe = true, next = []) => {
         const side = (c, k, t) => { const h = css(el('div', 'half ' + k), { '--c': rgb(c) }), p = el('p'); p.append(el('small', '', { textContent: t }), el('strong', '', { textContent: full(c) })); h.append(pic_(c, k === 'a' ? -1 : 1, k === 'a' ? 60 : 260), p); return h; }; await ready(a, b);
