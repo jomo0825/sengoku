@@ -66,8 +66,9 @@ window.makeStory = K => {
       for (const t of half(L[2])) await cap(t, 1300); if (!done) await run(paint); name.className = 'name'; s.classList.add('glow'); relief?.prep(1); relief?.prep(2); await run(sl(1200));
       // 四、有交集的兩家同框，用史實介紹：敵對的隔著刀光，結盟的並肩
       const duo = async (a, b, epi, place, when, lines, foe = true, next = []) => {
-        const side = (c, k, t) => { const h = css(el('div', 'half ' + k), { '--c': rgb(c) }), p = el('p'); p.append(el('small', '', { textContent: t }), el('strong', '', { textContent: full(c) })); h.append(pic_(c, k === 'a' ? -1 : 1, k === 'a' ? 60 : 260), p); return h; }; await ready(a, b);
-        const v = el('div', 'shot versus ' + (foe ? 'foe' : 'ally')), n = el('p', 'place'); n.append(el('small', '', { textContent: when }), el('strong', '', { textContent: place })); v.append(side(a, 'a', epi[0]), side(b, 'b', epi[1]), el('i', 'blade'), n);
+        const side = (c, k, t) => { const h = css(el('div', 'half ' + k), { '--c': rgb(c) }), p = el('p', 'who_ ' + k); p.append(el('small', '', { textContent: t }), el('strong', '', { textContent: full(c) })); h.append(pic_(c, k === 'a' ? -1 : 1, k === 'a' ? 60 : 260)); return [h, p]; }; await ready(a, b);
+        const v = el('div', 'shot versus ' + (foe ? 'foe' : 'ally')), n = el('p', 'place'); n.append(el('small', '', { textContent: when }), el('strong', '', { textContent: place })); const [ha, na] = side(a, 'a', epi[0]), [hb, nb] = side(b, 'b', epi[1]); v.append(ha, hb, el('i', 'blade'), n, na, nb);          // 人名疊在最上層，不跟著斜切的畫面一起被裁掉
+       
         shot(v, 900); after(() => next.forEach(c => relief?.prep(c)), 3800); const okehazama = place === '桶狹間'; if (okehazama) play('duel_in', { v: .95, t: .02 }); else if (foe) { drum(.5, 1, .8); drum(1.1, .9, .8); } else play('shamisen', { v: .95, t: .35 / sp }); await run(sl(2100)); v.classList.add('cut'); relief?.hit(foe ? 1 : .45); if (okehazama) { flash(); play('duel_hit', { v: 1 }); } else if (foe) { flash(); play('clash1', { v: .9 }); play('charge', { v: .45 }); drum(0, 1.2, .7); } else drum(0, .7, 1.2); await run(sl(1300)); for (const t of lines) await cap(t, 900);
       };
       await duo(1, 2, ['甲斐之虎', '越後之龍'], '川中島', '宿敵', ['川中島三度對陣，兩雄勝負未分。'], true, [5, 8]);

@@ -264,7 +264,7 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
   // 大家共用一個 WebGL 畫布，畫完再貼到各自的畫布上，加再多位也只多用一個 WebGL
   // 記憶體：電腦全部留著；手機只留正在看的和左右兩位。離開畫面就連解開的圖一起清掉，回來時從瀏覽器暫存重讀
   const live = calm ? { show() {} } : (() => {
-    const cast = [[0, Nobunaga, 'nobu'], [1, Shingen, 'shingen'], [2, Kenshin, 'kenshin'], [3, Hojo, 'hojo'], [9, Kitabatake, 'kitabatake']].map(([c, K, as]) => ({ c, K, as, dir: K.name.toLowerCase(), v: null, job: null, bad: false, img: HERO[c], cv: Object.assign(document.createElement('canvas'), { ariaLabel: HERO[c].alt }) }));
+    const cast = [[0, Nobunaga, 'nobu'], [1, Shingen, 'shingen'], [2, Kenshin, 'kenshin'], [3, Hojo, 'hojo'], [4, Imagawa, 'imagawa'], [9, Kitabatake, 'kitabatake']].map(([c, K, as]) => ({ c, K, as, dir: K.name.toLowerCase(), v: null, job: null, bad: false, img: HERO[c], cv: Object.assign(document.createElement('canvas'), { ariaLabel: HERO[c].alt }) }));
     const box = $('#heroes'), view = new Application(); let boot = null, want = null, act = null, timer = 0, dead = false, hold = false, got = null, line = Promise.resolve();
     const shut = () => $('#pick').className === 'off', idle = ms => new Promise(r => setTimeout(r, ms)), clean = () => box.querySelectorAll('.ghost').forEach(e => e.remove());
     const swap = (l, to) => { const old = HERO[l.c]; if (old === to) return; const seen = old.classList.contains('in') && !shut(); to.className = old.className; to.style.animation = 'none'; HERO[l.c] = to; if (!seen) return old.replaceWith(to); old.classList.add('ghost'); old.after(to); to.animate({ opacity: [0, 1] }, 260).finished.then(() => old.remove(), () => old.remove()); };       // 原地淡入換上，不重播進場

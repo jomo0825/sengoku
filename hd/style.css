@@ -161,7 +161,7 @@ button.tap{animation:tap .4s both}button.tap::after{animation:glint .46s ease-ou
 /* 對決 */
 .half{position:absolute;inset:0;overflow:hidden}.half .pic{position:absolute;inset:0;background:50% 14%/cover no-repeat}.half.a{clip-path:polygon(0 0,56% 0,44% 100%,0 100%);animation:fromL 1.5s cubic-bezier(.16,.9,.3,1) both}.half.b{clip-path:polygon(56% 0,100% 0,100% 100%,44% 100%);animation:fromR 1.5s cubic-bezier(.16,.9,.3,1) both}@keyframes fromL{0%{transform:translateX(-60%)}}@keyframes fromR{0%{transform:translateX(60%)}}
 .half.a .pic{right:44%;left:-4%;animation:driftA 14s linear both}.half.b .pic{left:44%;right:-4%;animation:driftB 14s linear both}@keyframes driftA{100%{transform:translateX(3%) scale(1.07)}}@keyframes driftB{100%{transform:translateX(-3%) scale(1.07)}}.half::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#060407 8%,#0000 45%),radial-gradient(ellipse at 50% 40%,#0000 40%,var(--c));opacity:.6;mix-blend-mode:multiply}
-.half p,.hero p{position:absolute;margin:0;white-space:nowrap;writing-mode:vertical-rl;color:#fff;font-weight:900;text-shadow:0 0 12px #000,0 3px 0 #000;z-index:1}.half strong{font-size:min(10vh,11vw);letter-spacing:.06em;line-height:1.1}.half small{font-size:min(3.6vh,4.6vw);letter-spacing:.3em;color:var(--lite)}.half.a p{left:4vw;top:calc(var(--bar) + 4vh)}.half.b p{right:4vw;top:calc(var(--bar) + 4vh)}
+.who_,.hero p{position:absolute;margin:0;white-space:nowrap;writing-mode:vertical-rl;color:#fff;font-weight:900;text-shadow:0 0 12px #000,0 3px 0 #000;z-index:1}.who_ strong{font-size:min(10vh,11vw);letter-spacing:.06em;line-height:1.1}.who_ small{font-size:min(3.6vh,4.6vw);letter-spacing:.3em;color:var(--lite)}.who_.a{left:4vw;top:calc(var(--bar) + 4vh)}.who_.b{right:4vw;top:calc(var(--bar) + 4vh)}
 .blade{position:absolute;left:50%;top:-10%;height:120%;width:5px;background:linear-gradient(#0000,#fff 30% 70%,#0000);box-shadow:0 0 22px 5px #ffe9b0;transform:rotate(calc(atan2(12vw,100vh)));opacity:.55}.cut .blade{animation:blade 1.1s both}@keyframes blade{0%{transform:rotate(calc(atan2(12vw,100vh))) scaleY(0);opacity:1;width:22px}30%{transform:rotate(calc(atan2(12vw,100vh))) scaleY(1);opacity:1}100%{transform:rotate(calc(atan2(12vw,100vh)));opacity:.55;width:5px}}
 /* 群像 */
 .hero{background:linear-gradient(100deg,#0a0809 12%,color-mix(in srgb,var(--c) 42%,#0a0809) 58%,#0a0809)!important}.hero .pic{position:absolute;bottom:0;height:100%;aspect-ratio:2/3;background:50% 0/cover;-webkit-mask:linear-gradient(90deg,#0000,#000 16%,#000 84%,#0000);mask:linear-gradient(90deg,#0000,#000 16%,#000 84%,#0000)}.hero.l .pic{left:9vw;animation:heroL 4s cubic-bezier(.12,.8,.3,1) both}.hero.r .pic{right:9vw;animation:heroR 4s cubic-bezier(.12,.8,.3,1) both}@keyframes heroL{0%{transform:translateX(-9vw) scale(1.04)}}@keyframes heroR{0%{transform:translateX(9vw) scale(1.04)}}
@@ -173,7 +173,7 @@ button.tap{animation:tap .4s both}button.tap::after{animation:glint .46s ease-ou
 .scroll.tally .roll{filter:brightness(.72)}#story .bg.throne.on{transform-origin:73% 43%;animation-duration:6.5s}#ask{top:auto;bottom:34vh;translate:-50% 0;grid-template-columns:1fr 1fr;width:min(620px,88vw)}#ask .big{padding:0 10px}
 @media(orientation:portrait){#story{--bar:12vh}#cap{bottom:calc(var(--bar) + 5vh);font-size:clamp(20px,5.6vw,34px);letter-spacing:.06em}#cap.mid{font-size:min(5vw,34px);letter-spacing:0}#cap.year{font-size:min(15vh,28vw)}
   .roll{width:92vw;margin-bottom:26vh}.tag{display:none}.name{display:block;top:calc(50% + 9vh)}
-  .half.a{clip-path:polygon(0 0,100% 0,100% 45%,0 55%);animation-name:fromL}.half.b{clip-path:polygon(0 55%,100% 45%,100% 100%,0 100%)}.half.a .pic{inset:10vh 0 44%;background-position:50% 9%}.half.b .pic{inset:45% 0 0;background-position:50% 18%}.blade{left:-10%;top:50%;width:120%;height:5px;background:linear-gradient(90deg,#0000,#fff 30% 70%,#0000);transform:rotate(calc(-1*atan2(10vh,100vw)))}.cut .blade{animation:none;opacity:1}.half.a p{top:calc(var(--bar) + 2vh)}.half.b p{top:auto;bottom:calc(var(--bar) + 15vh)}.half strong{font-size:min(6.6vh,12vw)}
+  .half.a{clip-path:polygon(0 0,100% 0,100% 45%,0 55%);animation-name:fromL}.half.b{clip-path:polygon(0 55%,100% 45%,100% 100%,0 100%)}.half.a .pic{inset:10vh 0 44%;background-position:50% 9%}.half.b .pic{inset:45% 0 0;background-position:50% 18%}.blade{left:-10%;top:50%;width:120%;height:5px;background:linear-gradient(90deg,#0000,#fff 30% 70%,#0000);transform:rotate(calc(-1*atan2(10vh,100vw)))}.cut .blade{animation:none;opacity:1}.who_.a{top:calc(var(--bar) + 2vh)}.who_.b{top:auto;bottom:calc(var(--bar) + 15vh)}.who_ strong{font-size:min(6.6vh,12vw)}
   .hero .pic{height:auto;width:118vw;bottom:auto;top:12vh}.hero.l .pic{left:-26vw}.hero.r .pic{right:-26vw}.hero.l p{right:6vw}.hero.r p{left:6vw}.hero strong{font-size:min(8.4vh,15vw)}.hero small{font-size:4.6vw}.gaze{flex-direction:column;padding:14vh 0 26vh}.gaze i{border-right:0;border-bottom:2px solid #000}@keyframes shutter{0%{clip-path:inset(0 50%);filter:brightness(3)}100%{clip-path:inset(0 0);filter:brightness(.92) contrast(1.05)}}
   .scroll.tally .roll{margin-bottom:44vh}#tally{padding-top:26vh}#ask{bottom:32vh}}
 @media(max-height:479px) and (orientation:landscape){#story{--bar:8vh}#cap{font-size:21px}#ask{bottom:36vh}.roll{margin-bottom:9vh}}
@@ -215,7 +215,7 @@ body.enter header{animation:down .7s .35s cubic-bezier(.2,.9,.3,1) both}body.ent
 .hero.gone p{animation:none;opacity:0;transition:opacity .16s}
 @media(orientation:landscape){.hero.l,.hero.r{background:linear-gradient(var(--a,90deg),#0a0809 46%,color-mix(in srgb,var(--c) 46%,#0a0809) 78%,#0a0809)!important}.hero.r{--a:270deg}.hero .pic{-webkit-mask:linear-gradient(90deg,#0000,#000 26%,#000 74%,#0000);mask:linear-gradient(90deg,#0000,#000 26%,#000 74%,#0000)}}
 @media(min-width:600px) and (max-width:900px) and (orientation:portrait){#deck{padding-bottom:66px}}
-@media(orientation:portrait){.half.b p{top:auto;bottom:calc(var(--bar) + 5vh)}.half strong{font-size:min(8vh,10vw)}}
+@media(orientation:portrait){.who_.b{top:auto;bottom:calc(var(--bar) + 5vh)}.who_ strong{font-size:min(8vh,10vw)}}
 @media(orientation:landscape){.hero strong{font-size:min(12.6vh,13vw)}}
 /* 兩家同框：地名題字、結盟的金線 */
 .place{position:absolute;left:50%;bottom:calc(var(--bar) + 12.5vh);translate:-50% 0;margin:0;padding:.35em 2.4em .45em;display:grid;justify-items:center;z-index:2;color:#fff;font-weight:900;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 12px #000;opacity:0}.place::before{content:"";position:absolute;inset:0;z-index:-1;background:#8f1512;-webkit-mask:url(img/ink.png) 50%/100% 100%;mask:url(img/ink.png) 50%/100% 100%}.ally .place::before{background:#7a5a17}.place small{font-size:min(3vh,4vw);letter-spacing:.3em;margin-right:-.3em;color:var(--lite)}.place strong{font-size:min(9.5vh,11vw);letter-spacing:.16em;margin-right:-.16em;line-height:1.15}
@@ -223,9 +223,9 @@ body.enter header{animation:down .7s .35s cubic-bezier(.2,.9,.3,1) both}body.ent
 .ally .blade{opacity:0}.ally.cut .blade{animation:none;opacity:.85;transition:opacity 1.2s;background:linear-gradient(#0000,#ffd766 30% 70%,#0000);box-shadow:0 0 26px 7px #f1b63c}
 @media(orientation:portrait){.place{left:4vw;translate:0 0;bottom:calc(var(--bar) + 12vh);padding:.35em 1.5em .45em}.ally.cut .blade{background:linear-gradient(90deg,#0000,#ffd766 30% 70%,#0000)}}
 /* 直式：字幕放進下方黑邊，不壓人像和名字 */
-@media(orientation:portrait){#cap:not(.mid){display:block;height:auto;bottom:calc(var(--bar)/2);translate:0 50%;line-height:1.45}.half.b p{bottom:calc(var(--bar) + 3vh)}.place{bottom:calc(var(--bar) + 4vh)}}
+@media(orientation:portrait){#cap:not(.mid){display:block;height:auto;bottom:calc(var(--bar)/2);translate:0 50%;line-height:1.45}.who_.b{bottom:calc(var(--bar) + 3vh)}.place{bottom:calc(var(--bar) + 4vh)}}
 #cap:not(.mid){text-wrap:balance}
-@media(max-height:479px) and (orientation:landscape){.half.b p{right:max(11vw,92px)}}
+@media(max-height:479px) and (orientation:landscape){.who_.b{right:max(11vw,92px)}}
 
 /* ===== 第四批素材：九宮格邊框、圖示、標題分層 ===== */
 html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}#awake{position:fixed;inset:0;width:100%;height:100%;opacity:.01;pointer-events:none;z-index:-1}
@@ -282,7 +282,7 @@ canvas.fire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 #gate .big{min-width:176px;min-height:54px;padding:0 20px;font-size:23px;border-image-width:9px}#gate .big{width:176px;white-space:nowrap}#gate .big:disabled{padding:0 8px;font-size:18px;letter-spacing:.04em;text-indent:.04em;font-variant-numeric:tabular-nums}@media(orientation:portrait){#gate .big{left:0;right:0;margin:0 auto;bottom:calc(var(--sa-b,env(safe-area-inset-bottom,0px)) + 15vh)}}@media(max-height:479px) and (orientation:landscape){#gate .big{min-width:160px;min-height:48px;font-size:21px;border-image-width:8px}}
 /* hidden 仍可能被瀏覽器捲動（點倍速鈕時整個畫面會左移），clip 完全不能捲 */
 #story,#gate,#film,#film .shot,.half,.vista{overflow:clip!important}
-@media(max-height:479px) and (orientation:landscape){.half.b p{top:calc(var(--sa-t,env(safe-area-inset-top,0px)) + 62px)}}
+@media(max-height:479px) and (orientation:landscape){.who_.b{top:calc(var(--sa-t,env(safe-area-inset-top,0px)) + 62px)}}
 /* 開場閃光：暖白，先衝到頂再慢慢退 */
 #flash{background:#fff6da}#flash.on{animation:flash .75s both}@keyframes flash{0%{opacity:0}12%{opacity:.92}30%{opacity:.8}100%{opacity:0}}
 /* 訊息移到地圖右下角的海上，不遮北方的城；季節大字往上讓位 */
@@ -344,4 +344,6 @@ button{touch-action:none}
 #gate.off,#pick.off{pointer-events:none}
 #sheet{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100% - 28px);overflow:auto;z-index:20}#shade{display:none;position:fixed;inset:0;z-index:19;background:#0009;touch-action:none}#sheet[open]~#shade{display:block}
 @media(max-height:479px){#sheet button{touch-action:manipulation}}
+/* 兩家對峙的人名：獨立一層，蓋在人像、刀光、地名之上，跟著自己那一半滑進來 */
+.who_{z-index:3!important}.who_.a{animation:fromL 1.5s cubic-bezier(.16,.9,.3,1) both}.who_.b{animation:fromR 1.5s cubic-bezier(.16,.9,.3,1) both}
 #corner{position:fixed;z-index:12;right:calc(var(--sa-r,0px) + 12px);top:calc(var(--sa-t,0px) + 10px);display:none;gap:8px}#gate:not(.off)~#corner,body:has(#pick:not(.off)) #corner{display:flex}body:has(#story:not([hidden])) #corner{display:none}#corner #full2{position:static;display:block}#corner #full2[hidden]{display:none}
