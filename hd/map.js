@@ -248,7 +248,7 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
   }
 
   // ---------- 劇情要用到的地圖演出 ----------
-  const story = makeStory({ D, play, drum, bgm, calm }); story.fires.at($('#gate .fly'));
+  const story = makeStory({ quiet: k => live.quiet?.(k), D, play, drum, bgm, calm }); story.fires.at($('#gate .fly'));
 
   // ---------- 存檔：每次行動後記在瀏覽器裡 ----------
   const KEY = 'tenka-hd-1', pack = () => ({ own, sol, trn, agr, com, cst, loy, gold, rice, acted, year, season, wars, kills, cur, me, decks }), save = () => { try { over || localStorage.setItem(KEY, JSON.stringify(pack())); } catch {} }, forget = () => { try { localStorage.removeItem(KEY); } catch {} }, load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v?.own?.length === N ? v : null; } catch { return null; } };
@@ -262,30 +262,35 @@ const dashes = Array.from({ length: 34 }, () => [Math.random() * 512, Math.rando
   const choose = c => { const d = Math.sign(c - pickC), old = pickC; pickC = c; $('#heroes').style.setProperty('--dir', d); $('#pick').style.setProperty('--c', `rgb(${mix(D.color[c], [20, 8, 14], .25)})`); if (d && !calm) { go($('#pick h2')); ['#pick h2', '#from', '#tale'].forEach((q, i) => $(q).animate([{ opacity: 0, transform: `translateX(${d * 46}px)` }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 80, easing: 'cubic-bezier(.16,.9,.3,1)', fill: 'backwards' })); } const n = D.own.filter(v => v === c).length; HERO.forEach((h, i) => { h.classList.toggle('in', i === c); h.classList.toggle('was', i === old && old !== c); }); $('#pick h2').textContent = D.clans[c] + D.lords[c]; $('#from').textContent = `居城 ${D.names[home(c)]}・領地 ${n} 國・兵 ${D.sol.reduce((a, v, p) => a + (D.own[p] === c ? v : 0), 0)}`; $('#tale').textContent = TALE[c]; [...faces.children].forEach((b, i) => b.setAttribute('aria-pressed', i === c)); if (old !== c) live.fresh?.(); live.show(); };
   // 會動的大名：載好就換掉靜態立繪；載不到、不支援 WebGL2 或玩家要求減少動態時，照舊用靜態圖
   // 大家共用一個 WebGL 畫布，畫完再貼到各自的畫布上，加再多位也只多用一個 WebGL
+  // 記憶體：電腦全部留著；手機只留正在看的和左右兩位。離開畫面就連解開的圖一起清掉，回來時從瀏覽器暫存重讀
   const live = calm ? { show() {} } : (() => {
-    const cast = [[0, Nobunaga, 'nobu'], [1, Shingen, 'shingen']].map(([c, K, as]) => ({ c, K, as, dir: K.name.toLowerCase(), v: null, job: null, bad: false, img: HERO[c], cv: Object.assign(document.createElement('canvas'), { ariaLabel: HERO[c].alt }) }));
-    const box = $('#heroes'), view = new Application(); let boot = null, want = null, act = null, timer = 0, dead = false;
-    const shut = () => $('#pick').className === 'off', swap = (l, to) => { const old = HERO[l.c]; if (old === to) return; to.className = old.className; to.style.animation = 'none'; old.replaceWith(to); HERO[l.c] = to; };       // 原地換上，不重播進場
+    const cast = [[0, Nobunaga, 'nobu'], [1, Shingen, 'shingen'], [2, Kenshin, 'kenshin'], [3, Hojo, 'hojo'], [9, Kitabatake, 'kitabatake']].map(([c, K, as]) => ({ c, K, as, dir: K.name.toLowerCase(), v: null, job: null, bad: false, img: HERO[c], cv: Object.assign(document.createElement('canvas'), { ariaLabel: HERO[c].alt }) }));
+    const box = $('#heroes'), view = new Application(); let boot = null, want = null, act = null, timer = 0, dead = false, hold = false, got = null, line = Promise.resolve();
+    const shut = () => $('#pick').className === 'off', idle = ms => new Promise(r => setTimeout(r, ms)), clean = () => box.querySelectorAll('.ghost').forEach(e => e.remove());
+    const swap = (l, to) => { const old = HERO[l.c]; if (old === to) return; const seen = old.classList.contains('in') && !shut(); to.className = old.className; to.style.animation = 'none'; HERO[l.c] = to; if (!seen) return old.replaceWith(to); old.classList.add('ghost'); old.after(to); to.animate({ opacity: [0, 1] }, 260).finished.then(() => old.remove(), () => old.remove()); };       // 原地淡入換上，不重播進場
+    const all = matchMedia('(pointer:fine)').matches, keep = l => !dead && (shut() ? hold && l.c === pickC : all || [0, 1, 10].includes((l.c - pickC + 11) % 11)), urls = (l, q) => l.K.manifest.layers.map(o => `img/${l.dir}/${q}/${o.name}.webp`);
     const paste = l => { const s = view.canvas, d = l.cv; if (d.width !== s.width || d.height !== s.height) { d.width = s.width; d.height = s.height; } const x = l.x ??= d.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(s, 0, 0); };
     const only = l => cast.forEach(o => { if (o.v) o.v.visible = o === l; }), draw = l => { only(l); view.render(); paste(l); };
-    const fit = () => { const k = Math.min(devicePixelRatio || 1, 2), w = Math.round(box.clientWidth * k), h = Math.round(box.clientHeight * k); if (!w || !h) return; view.renderer.resize(w, h); cast.forEach(l => l.v?.scale.set(w / 1024, h / 1536)); if (!view.ticker.started && act?.v) draw(act); };
+    const fit = () => { if (shut() && !hold) return; const k = Math.min(devicePixelRatio || 1, 2), w = Math.round(box.clientWidth * k), h = Math.round(box.clientHeight * k); if (!w || !h) return; view.renderer.resize(w, h); cast.forEach(l => l.v?.scale.set(w / 1024, h / 1536)); if (!view.ticker.started && act?.v) draw(act); };
     const quality = () => matchMedia('(pointer:fine)').matches && box.clientHeight * (devicePixelRatio || 1) > 1536 ? '2x' : '1x';           // 手機一律 1x
     const start = () => boot ??= (async () => {
       await view.init({ preference: 'webgl', backgroundAlpha: 0, antialias: true, autoStart: false, width: 8, height: 8 }); if (view.renderer.context?.webGLVersion !== 2) throw Error('沒有 WebGL2');
       view.canvas.addEventListener('webglcontextlost', lost); view.ticker.add(t => act?.v?.update(t.deltaMS / 1000)); view.ticker.add(() => { if (act?.v) paste(act); }, null, PIXI.UPDATE_PRIORITY.UTILITY); fit(); new ResizeObserver(fit).observe(box);
     })().catch(e => { lost(); throw e; });
-    const make = l => l.job ??= (async () => { await start(); const q = quality();
-      const v = await l.K.fromSources(l.K.manifest, Object.fromEntries(l.K.manifest.layers.map(o => [o.name, `img/${l.dir}/${q}/${o.name}.webp`]))); if (dead || shut()) { v.destroy(); l.job = null; return; }
-      window[l.as] = l.v = view.stage.addChild(v); fit(); draw(l); if (act?.v) only(act); swap(l, l.cv);
-    })().catch(e => { l.bad = true; console.warn(HERO[l.c].alt + '改用靜態立繪', e); });
-    const free = () => { view.ticker?.stop(); world.visible = true; act = null; for (const l of cast) if (l.v) { const tex = l.v._body.children.map(m => m.texture?.source); l.v.destroy(); window[l.as] = l.v = l.job = null; tex.forEach(t => t?.unload()); } };        // 離開畫面就停止更新、銷毀，還回顯示記憶體
+    const load = async l => { if (!keep(l)) { l.job = null; return; } try { await start(); const u = l.urls = urls(l, quality()), v = await l.K.fromSources(l.K.manifest, Object.fromEntries(l.K.manifest.layers.map((o, i) => [o.name, u[i]])));
+      if (!keep(l)) { v.destroy(); l.job = null; return await Assets.unload(u); } window[l.as] = l.v = view.stage.addChild(v); fit(); draw(l); if (act?.v) only(act); swap(l, l.cv); } catch (e) { l.bad = true; console.warn(HERO[l.c].alt + '改用靜態立繪', e); if (l.urls) await Assets.unload(l.urls).catch(() => {}); } };
+    const make = l => l.job ??= line = line.then(() => load(l));          // 一位一位來，不會同時解開好幾位的圖
+    const drop = l => { if (!l.v) return; if (act === l) { act = null; view.ticker?.stop(); } l.v.destroy(); window[l.as] = l.v = l.job = null; swap(l, l.img); l.cv.width = l.cv.height = 0; const u = l.urls; line = line.then(() => Assets.unload(u)).catch(() => {}); };          // 銷毀角色，顯示記憶體和解開的圖都還回去
+    const trim = () => cast.forEach(l => { if (l !== act && !keep(l)) drop(l); });
+    const free = () => { view.ticker?.stop(); world.visible = true; act = null; cast.forEach(drop); if (view.renderer) view.renderer.resize(8, 8); };
     const lost = () => { dead = true; free(); cast.forEach(l => swap(l, l.img)); };
-    const rest = async () => { for (const l of [...cast].sort((a, b) => (b.c === pickC) - (a.c === pickC))) if (!dead && !shut()) await make(l); };                    // 先載正在看的，再載其他位
-    const show = () => { const l = shut() || dead || $('#gate').className !== 'off' ? null : cast.find(o => o.c === pickC && !o.bad) ?? null; clearTimeout(timer); world.visible = !l; want = l;
-      if (l) make(l).then(() => { if (want !== l) return; if (!l.v) { if (l.bad) { act = null; view.ticker?.stop(); world.visible = true; } return; } act = l; only(l); view.ticker.start(); rest(); }); else timer = setTimeout(() => { if (shut()) free(); else view.ticker?.stop(); }, 800); };
+    const rest = async () => { await idle(1200); const c = pickC; for (const l of [...cast].sort((a, b) => Math.min((a.c - c + 11) % 11, (c - a.c + 11) % 11) - Math.min((b.c - c + 11) % 11, (c - b.c + 11) % 11))) { if (pickC !== c || shut()) return; if (keep(l) && !l.bad) { await make(l); await idle(120); } } };                    // 進場動畫演完，再由近到遠補上其他位
+    const show = () => { const open = !shut() && !dead && $('#gate').className === 'off', l = open ? cast.find(o => o.c === pickC && !o.bad) ?? null : null; clearTimeout(timer); clean(); world.visible = !l; want = l; if (open) { hold = false; trim(); }
+      if (l) make(l).then(() => { if (want !== l) return; if (!l.v) { if (l.bad) { act = null; view.ticker?.stop(); world.visible = true; } return; } act = l; only(l); view.ticker.start(); trim(); rest(); }); else timer = setTimeout(() => { if (hold) return; if (shut()) free(); else { view.ticker?.stop(); act = null; if (open) { trim(); rest(); } } }, 800); };
+    // 開場電影的空檔：一開演就逐位下載（只進瀏覽器暫存，不佔顯示記憶體）；片尾前的黑幕先把第一位準備好
+    const quiet = k => { if (k === 'ready') { hold = true; const l = cast.find(o => o.c === pickC && !o.bad); if (l) make(l); } else got ??= (async () => { for (const l of [...cast].sort((a, b) => (b.c === pickC) - (a.c === pickC))) { await Promise.all(urls(l, quality()).map(u => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = u; }))); await idle(250); } })(); };
     new MutationObserver(show).observe($('#pick'), { attributeFilter: ['class'] });
-    rest();                                                       // 標題畫面時先載好
-    return { show, fresh: () => cast.forEach(l => { HERO[l.c].style.animation = ''; }), view, cast };
+    return { show, quiet, fresh: () => cast.forEach(l => { HERO[l.c].style.animation = ''; }), view, cast };
   })();
   D.lords.forEach((l, c) => { const b = document.createElement('button'); b.style.cssText = `--c:rgb(${D.color[c]});--x:${c * 10}%;--n:${c}`; b.setAttribute('aria-label', D.clans[c] + l); b.onclick = () => { wake(); choose(c); drum(0, .3, 1.5); }; faces.append(b); });
   const fresh = c => ({ ...structuredClone({ own: D.own, sol: D.sol, trn: D.trn, agr: D.agr, com: D.com, cst: D.cst }), loy: Array(N).fill(60), gold: Array(N).fill(60), rice: Array(N).fill(90), acted: Array(N).fill(0), year: 1560, season: 0, wars: 0, kills: 0, cur: home(c), me: c, decks: D.lords.map((_, q) => Array.from({ length: q === c ? 3 : 2 }, () => rn(8))) });

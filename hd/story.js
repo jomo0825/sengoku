@@ -56,7 +56,7 @@ window.makeStory = K => {
     if (on) return; open(true); const L = LINES.open, half = s => s.match(/[^。]+。/g); let fire, wind;
     try {
       // 一、黑幕
-      await run(Promise.race([bgm.again('title'), sl(3000)])); await run(sl(1500));          // 等音樂真的響起才開演，畫面和曲子才對得上 await cap(L[0], 700, 'mid'); await run(sl(500));
+      await run(Promise.race([bgm.again('title'), sl(3000)])); K.quiet?.('fetch'); await run(sl(1500));          // 等音樂真的響起才開演，畫面和曲子才對得上 await cap(L[0], 700, 'mid'); await run(sl(500));
       // 二、燃燒的京都：鏡頭從大火慢慢移到五重塔
       { const k = el('div', 'shot kyoto'); await run(Promise.race([fires.at(k, 'kyoto'), sl(4000)])); shot(k, 1700); } fire = play('fire', { v: .6, loop: true, fade: 2.4 }); await run(sl(2600)); for (const t of half(L[1])) await cap(t, 900); await run(sl(700)); fire.stop(2.2); shot(null, 1800); await run(sl(1900)); fires.off();
       // 三、畫卷展開，十一家一一著色
@@ -77,8 +77,8 @@ window.makeStory = K => {
       const solo = [[3, '河越夜戰，以寡擊眾，威震關東。'], [6, '長良川一戰，弒父奪國。'], [7, '身為家臣，卻號令畿內。'], [9, '伊勢國司，也是一代劍豪。'], [10, '一聲號令，門徒百萬。']];
       for (let i = 0; i < solo.length; i++) { const [c, t] = solo[i]; await ready(c); if (solo[i + 1]) after(() => relief?.prep(solo[i + 1][0]), 1600); const h = css(el('div', 'shot hero ' + (i & 1 ? 'r' : 'l')), { '--c': rgb(c) }), p = el('p'); p.append(el('small', '', { textContent: D.names[home(c)] }), el('strong', '', { textContent: full(c) })); h.append(pic_(c, i & 1 ? 1 : -1, 60), p); shot(h, 620); drum(0, .8 + i * .05, 1); await run(sl(650)); await cap(t); }
       shot(null, 1300); await run(sl(1500));
-      // 六、年號：人物都介紹完了，時間停在這一年
-      drum(0, 1.2, .6); await cap('永祿三年', 1300, 'mid year'); await run(sl(300));
+      // 六、年號：人物都介紹完了，時間停在這一年；黑幕上只有四個字，趁這時把第一位大名準備好
+      drum(0, 1.2, .6); after(() => { if (on) K.quiet?.('ready'); }, 1300); await cap('永祿三年', 1300, 'mid year'); await run(sl(300));
       // 七、十一雙眼睛
       ['img/title_rider.webp', 'img/title_banners.webp', `img/title_${innerHeight > innerWidth ? 'tall' : 'wide'}.webp`].forEach(pic); const EYE = LINES.eye, g = el('div', 'shot gaze'), tall = innerHeight > innerWidth, H = innerHeight * (tall ? .76 : .8), sw = tall ? innerWidth : innerWidth / 11, sh = tall ? H / 11 : H, k = tall ? sw / 560 : Math.max(sh / 1000, sw / 330);
       EYE.forEach(([x, y], c) => g.append(css(el('i'), { '--i': c, '--c': rgb(c), 'background-image': `url(img/lord${c}.webp)`, 'background-size': `${1024 * k}px auto`, 'background-position': `${sw / 2 - x * k}px ${Math.min(0, sh * (tall ? .5 : .42) - y * k)}px` }))); shot(g, 500); for (let i = 0; i < 11; i++) drum(i * .13, .4 + i * .05, 1.1); await run(sl(1900)); await cap('十一位大名，同時望向京都。', 1100); shot(null, 1000); await run(sl(1200));
