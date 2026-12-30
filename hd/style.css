@@ -50,7 +50,7 @@ dl div:first-child dd{color:#7fe3ff}
 /* 選大名 */
 #pick{position:fixed;inset:0;z-index:10;overflow:hidden;overflow:clip;background:#141314 url(img/bg_stage.webp) 50% 40%/cover;transition:opacity .6s,visibility .6s}
 #pick.off{opacity:0;visibility:hidden}
-#heroes{position:absolute;left:50%;top:3%;height:74%;aspect-ratio:2/3;translate:-50% 0;-webkit-mask:linear-gradient(90deg,#0000,#000 11%,#000 89%,#0000),linear-gradient(#0000,#000 7%,#000 95%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 11%,#000 89%,#0000),linear-gradient(#0000,#000 7%,#000 95%,#0000);mask-composite:intersect}
+#heroes{position:absolute;left:50%;top:3%;height:74%;aspect-ratio:2/3;translate:-50% 0}
 #card{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:6px;text-align:center;padding:90px 16px calc(var(--sa-b,env(safe-area-inset-bottom,0px)) + 18px);background:linear-gradient(#0000,#0b0a0ce0 34%,#0b0a0c)}
 #pick h1{position:fixed;left:calc(var(--sa-l,env(safe-area-inset-left,0px)) + 14px);top:calc(var(--sa-t,env(safe-area-inset-top,0px)) + 10px)}
 #card h2{font-size:clamp(34px,6vw,52px);text-shadow:0 2px 0 #000,0 0 12px #000}
@@ -293,8 +293,8 @@ canvas.fire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 /* ---- 敵方滅亡：兩筆朱墨劃掉畫像 ---- */
 #cut .x{display:none}#cut.dead.on{animation-duration:2.9s;animation-name:cut2}#cut.dead.on img{animation:slide2 2.9s both}
 @keyframes cut2{0%{transform:scaleY(0)}7%,93%{transform:none}100%{transform:scaleY(0)}}@keyframes slide2{0%{transform:translateX(-60%)}12%{transform:none;filter:none}32%{transform:translateX(1%);filter:none}34%{transform:translateX(3%);filter:brightness(1.8)}52%{filter:grayscale(.9) brightness(.62)}100%{transform:translateX(3%);filter:grayscale(1) brightness(.5)}}
-#cut.dead .x{display:block;position:absolute;top:50%;right:min(28%,280px);height:104%;aspect-ratio:.8;translate:50% -50%;background:url(img/cross_a.webp) 50%/100% 100%;-webkit-mask:linear-gradient(142deg,#000 46%,#0000 54%) 100% 100%/300% 300%;mask:linear-gradient(142deg,#000 46%,#0000 54%) 100% 100%/300% 300%;filter:drop-shadow(0 2px 3px #0009)}
-#cut.dead .x.b{background-image:url(img/cross_b.webp);-webkit-mask-image:linear-gradient(218deg,#000 46%,#0000 54%);mask-image:linear-gradient(218deg,#000 46%,#0000 54%);-webkit-mask-position:0 100%;mask-position:0 100%}
+#cut.dead .x{display:block;position:absolute;top:50%;right:min(28%,280px);height:104%;aspect-ratio:.8;translate:50% -50%;-webkit-mask:linear-gradient(142deg,#000 46%,#0000 54%) 100% 100%/300% 300%;mask:linear-gradient(142deg,#000 46%,#0000 54%) 100% 100%/300% 300%;filter:drop-shadow(0 2px 3px #0009)}
+#cut.dead .x.b{-webkit-mask-image:linear-gradient(218deg,#000 46%,#0000 54%);mask-image:linear-gradient(218deg,#000 46%,#0000 54%);-webkit-mask-position:0 100%;mask-position:0 100%}
 #cut.dead.on .x.a{animation:inkA .26s .92s cubic-bezier(.5,0,.3,1) both}#cut.dead.on .x.b{animation:inkB .26s 1.36s cubic-bezier(.5,0,.3,1) both}
 @keyframes inkA{0%{-webkit-mask-position:100% 100%;mask-position:100% 100%}100%{-webkit-mask-position:0 0;mask-position:0 0}}@keyframes inkB{0%{-webkit-mask-position:0 100%;mask-position:0 100%}100%{-webkit-mask-position:100% 0;mask-position:100% 0}}
 @media(max-width:520px){#cut.dead .x{right:31%;height:96%}}
@@ -361,4 +361,25 @@ button{touch-action:none}
 #card .gifts{max-width:36em;width:auto;justify-self:center}#sheet .gifts{gap:14px;margin:6px 0 4px}#sheet .gifts p{grid-template-columns:auto 1fr;gap:3px 8px;font-size:18px}#sheet .gifts span{grid-column:1/-1}
 #lord{cursor:pointer}#art{position:absolute;right:7px;bottom:7px;z-index:2;width:32px;height:32px;padding:0;font:900 17px/1 "Noto Serif TC",serif;color:#fff;background:#8f1f18;border:1px solid var(--lite);box-shadow:0 2px 6px #000a}#art::before{content:"";position:absolute;inset:-8px}
 @media(max-width:700px){#card .gifts p{font-size:14.5px;gap:0 6px}}@media(max-height:479px) and (orientation:landscape){#card .gifts{gap:1px}#card .gifts p{font-size:13px;line-height:1.25;gap:0 5px}#art{width:24px;height:24px;font-size:13px;right:3px;bottom:3px}}
+@media(orientation:portrait){#story{--low:0px}}
+/* 直式手機：功能列滑出來會蓋住底部約 72px，字幕和對話放在它上面；下方黑邊加高來容納字幕 */
+@media(orientation:portrait) and (pointer:coarse){#story{--low:44px}.film .bar_.b{height:calc(var(--bar) + var(--low))}#cap:not(.mid){bottom:80px;translate:none}.who_.b{bottom:calc(var(--bar) + var(--low) + 3vh)}.place{bottom:calc(var(--bar) + var(--low) + 4vh)}#talk{bottom:calc(var(--sa-b,env(safe-area-inset-bottom,0px)) + 78px)}}
+/* 直式十一雙眼睛：排滿上下黑邊之間，上下留白相等（鏡頭慢慢推近，最後剛好貼齊黑邊）；字幕在黑邊裡，臉不必再壓暗 */
+@media(orientation:portrait){.gaze{padding:calc(var(--bar) + 1.7vh) 0 calc(var(--bar) + var(--low) + 1.7vh)}.gaze i:last-child{border-bottom:0}.gaze::after{display:none}}
+/* 大名身後的鬥氣 */
+#pick>.aura{position:absolute;z-index:0;opacity:0;pointer-events:none;transition:opacity .25s}
+/* 選大名：人物放大，姓名下只留一句話和兩個技巧名，點技巧才展開說明 */
+#pick #gifts{position:relative;min-height:44px;padding:4px 26px 4px 10px;margin:-2px 0;border:0;background:none;box-shadow:none;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 16px;color:inherit;font:inherit;text-align:left}
+#pick #gifts::after{content:"";position:absolute;inset:auto;right:8px;top:50%;width:8px;height:8px;opacity:1;background:none;border-image:none;mix-blend-mode:normal;border:solid var(--lite);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);transition:transform .2s}#pick #gifts::before{display:none}
+#pick #gifts p{display:flex;align-items:baseline}#pick #gifts[aria-expanded=false] :is(span,.ally){display:none}
+#pick #gifts[aria-expanded=true]{display:grid;justify-content:center;justify-items:start}#pick #gifts[aria-expanded=true] p{display:grid}#pick #gifts[aria-expanded=true]::after{transform:translateY(-30%) rotate(225deg)}
+#heroes{height:83%}#card{padding-top:60px;gap:4px}#tale{font-size:17px}
+@media(max-width:700px){#heroes{height:auto;width:max(min(112%,58vh*.72),min(103%,(100vh - 380px)*.866))}#card h2{font-size:34px}#tale{font-size:16px}}
+@media(max-height:479px) and (orientation:landscape){#heroes{height:122%;top:0}#card{padding:10px 16px;padding-right:calc(var(--sa-r,env(safe-area-inset-right,0px)) + 16px)}#tale{font-size:15px}#pick #gifts{min-height:40px}}
+@media(max-height:329px) and (orientation:landscape){#card{padding:6px 10px}#tale{font-size:clamp(12px,4.8vh,15px)}}
+.gifts .ally i{background:#2c4a80!important}
+#pick #gifts[aria-expanded=false]::before{content:"說明";display:block;position:static;order:9;inset:auto;margin-left:-4px;font-size:13.5px;color:#cbb98c;border:0;background:none;opacity:1}
+/* 立繪邊緣淡出：做在每位大名自己身上。動態版謙信的刀長，刀尖會伸進淡出區，所以只留上下很窄的一段 */
+#heroes>*{-webkit-mask:linear-gradient(90deg,#0000,#000 11%,#000 89%,#0000),linear-gradient(#0000,#000 7%,#000 95%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 11%,#000 89%,#0000),linear-gradient(#0000,#000 7%,#000 95%,#0000);mask-composite:intersect}
+#heroes>.long{-webkit-mask:linear-gradient(#0000,#000 1%,#000 95%,#0000);-webkit-mask-composite:source-over;mask:linear-gradient(#0000,#000 1%,#000 95%,#0000);mask-composite:add}
 #corner{position:fixed;z-index:12;right:calc(var(--sa-r,0px) + 12px);top:calc(var(--sa-t,0px) + 10px);display:none;gap:8px}#gate:not(.off)~#corner,body:has(#pick:not(.off)) #corner{display:flex}body:has(#story:not([hidden])) #corner{display:none}#corner #full2{position:static;display:block}#corner #full2[hidden]{display:none}
