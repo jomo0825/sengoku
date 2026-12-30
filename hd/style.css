@@ -356,4 +356,9 @@ button{touch-action:none}
 @media(max-width:700px){.bar em{flex-wrap:nowrap;white-space:nowrap}.foe em{margin-left:-20px}.ask_{display:flex;justify-content:center;margin:4px 0 2px}}
 @media(max-width:374px){.bar em{font-size:12px;gap:0 6px}}
 #sheet .warn{margin:0;padding:8px 12px;font-weight:700;color:#ffd27a;background:#5a1a10aa;border-left:4px solid #e8a23a;text-align:left}#unpact{justify-self:center}
+/* 各家技巧：選大名的卡片與查詢視窗共用 */
+.gifts{display:grid;gap:4px;width:100%;text-align:left}.gifts p{margin:0;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0 8px;align-items:baseline;font-size:16px;line-height:1.35;color:#efe6d2}.gifts i{font-style:normal;font-weight:900;font-size:.82em;padding:1px 6px;background:#2f5a38;color:#fff}.gifts p+p i{background:#8f1f18}.gifts b{color:var(--lite);font-weight:900;white-space:nowrap}
+#card .gifts{max-width:36em;width:auto;justify-self:center}#sheet .gifts{gap:14px;margin:6px 0 4px}#sheet .gifts p{grid-template-columns:auto 1fr;gap:3px 8px;font-size:18px}#sheet .gifts span{grid-column:1/-1}
+#lord{cursor:pointer}#art{position:absolute;right:7px;bottom:7px;z-index:2;width:32px;height:32px;padding:0;font:900 17px/1 "Noto Serif TC",serif;color:#fff;background:#8f1f18;border:1px solid var(--lite);box-shadow:0 2px 6px #000a}#art::before{content:"";position:absolute;inset:-8px}
+@media(max-width:700px){#card .gifts p{font-size:14.5px;gap:0 6px}}@media(max-height:479px) and (orientation:landscape){#card .gifts{gap:1px}#card .gifts p{font-size:13px;line-height:1.25;gap:0 5px}#art{width:24px;height:24px;font-size:13px;right:3px;bottom:3px}}
 #corner{position:fixed;z-index:12;right:calc(var(--sa-r,0px) + 12px);top:calc(var(--sa-t,0px) + 10px);display:none;gap:8px}#gate:not(.off)~#corner,body:has(#pick:not(.off)) #corner{display:flex}body:has(#story:not([hidden])) #corner{display:none}#corner #full2{position:static;display:block}#corner #full2[hidden]{display:none}

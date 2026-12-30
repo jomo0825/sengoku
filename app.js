@@ -124,8 +124,24 @@ async function openHd() {
   document.body.classList.add('hd'); document.body.append(frame);
 }
 function closeHd() { frame?.remove(); frame = null; document.body.classList.remove('hd'); }
-function inset() { if (!frame) return; const c = getComputedStyle($('notch')); frame.contentWindow.postMessage({ safe: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(parseFloat) }, '*'); }
-addEventListener('resize', inset); new ResizeObserver(inset).observe($('notch'), { box: 'border-box' }); addEventListener('fullscreenchange', () => setTimeout(inset, 300));                  // 進出全螢幕、轉向後瀏海距離變了就再傳一次
+// 手機全螢幕時滑出系統功能條，網頁會暫時變矮、安全區變大；先釘住版面不跟著變形，真的維持 8 秒才照新大小排
+const root = document.documentElement, KEEP = 8000; let pin = null, grace = 0, settle = 0;
+const live = () => { const c = getComputedStyle($('notch')); return { w: innerWidth, h: innerHeight, t: parseFloat(c.paddingTop), r: parseFloat(c.paddingRight), b: parseFloat(c.paddingBottom), l: parseFloat(c.paddingLeft) }; };
+const isFull = () => matchMedia('(pointer:coarse)').matches && (document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches);
+function inset() { if (!frame) return; const v = pin || live(); frame.contentWindow.postMessage({ safe: [v.t, v.r, v.b, v.l] }, '*'); }
+function setPin(v) {
+  clearTimeout(settle); settle = 0; if (v && !pin) grace = Date.now() + 1500; pin = v; root.classList.toggle('pin', !!v);
+  for (const [k, n] of [['w', '--vw'], ['h', '--vh'], ['t', '--pt'], ['r', '--pr'], ['b', '--pb'], ['l', '--pl']]) v ? root.style.setProperty(n, v[k] + 'px') : root.style.removeProperty(n);
+  inset();
+}
+function steady() {
+  if (!isFull()) return setPin(null);
+  const v = live(), p = pin, more = ['t', 'r', 'b', 'l'].some(k => p && v[k] > p[k]);
+  if (!p || Date.now() < grace || v.w > p.w || v.h > p.h || v.w < p.w * .8 || v.h < p.h * .8 || (v.w > v.h) !== (p.w > p.h)) return setPin(v);   // 剛進全螢幕、轉向、變大或分割畫面：馬上照新的排
+  if (v.w === p.w && v.h === p.h && !more) return setPin(v);
+  settle ||= setTimeout(() => setPin(isFull() ? live() : null), KEEP);
+}
+addEventListener('resize', steady); new ResizeObserver(steady).observe($('notch'), { box: 'border-box' }); addEventListener('fullscreenchange', () => { pin = null; steady(); setTimeout(steady, 300); }); steady();
 addEventListener('message', e => { if (frame && e.source === frame.contentWindow && e.data === 'tenka:menu') openMenu(); });
 
 async function start(meta, bytes, resume = true) {

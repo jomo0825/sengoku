@@ -7,13 +7,20 @@ const { Assets, Container, Mesh, MeshGeometry, Shader, Sprite, Texture, UniformG
 const VERTEX = `#version 300 es
 precision highp float;
 in vec2 aPosition; in vec2 aUV; uniform mat3 uProjectionMatrix,uWorldTransformMatrix,uTransformMatrix; uniform vec4 uColor,uWorldColorAlpha; out vec4 tint; out float edge; uniform int kind;
-uniform float rise,headRise,ph,gunA,wt,wa,half_; uniform float tas; uniform vec2 piv,grip; uniform float yaw,ponyLag,lean,gunUp;
+uniform float rise,headRise,ph,gunA,wt,wa,half_; uniform float tas; uniform vec2 piv,grip; uniform float yaw,ponyLag,lean,gunUp,back,flare,wind,fl; uniform vec2 look; uniform vec4 fin;
 const vec2 HIP=vec2(515.,1030.);
-out vec2 uv; out vec2 src;
+out vec2 uv; out vec2 src; out float fold;
+const vec2 FA[4]=vec2[4](vec2(737.,1088.),vec2(757.,1093.),vec2(784.,1095.),vec2(812.,1100.)),FB[4]=vec2[4](vec2(713.,1172.),vec2(735.,1193.),vec2(757.,1191.),vec2(787.,1176.));
 vec2 rot(vec2 q,vec2 c,float a){float s=sin(a),k=cos(a);q-=c;return c+vec2(k*q.x-s*q.y,s*q.x+k*q.y);}
-// kinds: 0 fixed | 1 rigid plate, moved as a whole | 2 cloth | 3 gun and its hand | 4 ponytail | 5 head | 6 tassel on the rigid plate
+// kinds: 0 fixed | 1 rigid plate, moved as a whole | 2 cloth | 3 gun and its hand | 4 ponytail | 5 head | 6 tassel on the rigid plate | 9 cape | 10 irises | 11 fingers on the knee
 // yaw: the head is a rounded volume turned about its vertical axis. Points in front (large z) travel towards the turn,
 // the outline hardly moves, so the side turned to is squeezed and the other side opens up. roll (ph) is separate.
+// back: the head nods as a solid body (above 0: chin up). Every point has a depth (nose line in front, ears in the middle, crown behind) and turns about the base of the skull.
+vec2 toss(vec2 q){
+  float k=max(0.,370.-q.y), x=q.x-560.+.2*k, f=95.-(x<0.?.0058:.0150)*x*x; f=max(f,-12.)-.5*k;
+  float h=495.-q.y, s=sin(back), c=cos(back), F=f*c-h*s, H=h*c+f*s, z=1400./(1400.-(F-f));
+  return vec2(524.+(q.x-524.+.12*(F-f))*z,495.-H*z)-q;
+}
 vec2 headMove(vec2 q,float w){
   float u=(q.x-540.)/116., v=(q.y-400.)/170.;
   float z=80.*max(0.,1.-u*u)*max(0.,1.-.75*v*v);
@@ -22,27 +29,39 @@ vec2 headMove(vec2 q,float w){
   q=rot(q,vec2(532.,565.),ph*w); q.y-=mix(rise,headRise,w); return q;
 }
 void main(){
-  uv=aUV; vec2 q=aPosition; src=q; tint=uColor*uWorldColorAlpha;
+  uv=aUV; vec2 q=aPosition; src=q; tint=uColor*uWorldColorAlpha; fold=0.;
   if(kind==1) q.y-=rise*half_;                       // armour: same shift for every vertex, so it cannot bend
   float tilt=0.;                                     // how much of the upper body's lean this vertex takes
   if(kind==1) tilt=half_;
-  if(kind>=4&&kind<=8) tilt=1.;
-  if(kind==2){                             // cloth: shoulders lift and widen, the lower part lies still
+  if((kind>=4&&kind<=8)||kind==10) tilt=1.;
+  if(kind==2||kind==9){                             // cloth: shoulders lift and widen, the lower part lies still
     float w=1.-smoothstep(640.,960.,q.y);
     vec2 d=vec2((q.x-515.)*.0011*rise,-rise)*w;
     float g=(1.-smoothstep(45.,250.,distance(q,vec2(255.,765.))))*half_;
     tilt=(1.-smoothstep(640.,1010.,q.y))*(1.-g);
     q+=d*(1.-g)+grip*g;                              // half_: how much this cloth follows the gripping hand
   }
+  if(kind==9){                                       // the cape opens to both sides; fixed at the clasps, on the shoulders' top and on the ground
+    float s=src.x<490.?-1.:1., ax=s<0.?1.-smoothstep(235.,405.,src.x):smoothstep(575.,780.,src.x), ay=smoothstep(560.,880.,src.y)*(1.-smoothstep(1150.,1360.,src.y));
+    float a=src.y*.0135-fl*1.7+s*.9, b=src.y*.027-fl*2.9+src.x*.008, A=ax*ay;
+    q+=vec2(s*A*(60.*flare+wind*(5.+9.*sin(a)+4.*sin(b))+7.*flare*sin(b)), -ax*smoothstep(500.,640.,src.y)*(1.-smoothstep(760.,1300.,src.y))*(17.*flare+3.*wind*sin(a+1.)));
+    vec2 c=(src-(s<0.?vec2(368.,470.):vec2(690.,462.)))/vec2(44.,48.); q+=vec2(s*7.,-3.)*exp(-dot(c,c))*(flare+.5*wind*sin(fl*1.9+s));
+    fold=A*(.16*wind*cos(a)+.10*clamp(flare,-1.,1.)*cos(b));
+  }
+  if(kind==11){                                      // a finger is lifted from its knuckle: seen from the front it gets shorter, its end keeps its size
+    int i=int(half_+.5); vec2 a=FA[i],e=FB[i]-a; float n=length(e); e/=n; vec2 g=vec2(e.y,-e.x); float x=clamp(dot(src-a,e)/n,0.,1.1),L=fin[i]*smoothstep(.10,.85,x);
+    q+=g*dot(src-a,g)*.07*L; q.y-=17.*L;
+  }
   if(kind==4){                                       // a wave runs from the tie out to the tips
     vec2 c=vec2(487.,262.),r=q-c; float d=clamp(length(r)/260.,0.,1.2),a=atan(r.y,r.x);
     float b=.060*sin(wt*1.55-d*2.1)+.028*sin(wt*2.7-d*3.6+a*1.5)+.014*sin(wt*4.3-d*5.+a*4.);
     q=rot(q,c,wa*b*d*(.4+.6*d)+ponyLag*d*(.4+.6*d)); q+=normalize(r+vec2(.001))*wa*d*d*3.*sin(wt*1.9-d*3.+a*2.);
   }
-  if(kind==5) q=headMove(q,1.);
-  if(kind==4){ vec2 c=vec2(487.,262.); vec2 r=rot(q,c,ph)-c; r.x*=cos(yaw); q=headMove(c,1.)+r; q.x-=sin(yaw)*14.*clamp(length(r)/200.,0.,1.); }        // the ponytail rides on the point where it is tied
+  if(kind==5||kind==10) q=headMove(q+toss(src)+(kind==10?look:vec2(0.)),1.);
+  if(kind==4){ vec2 c=vec2(487.,262.); vec2 r=rot(q,c,ph-.55*back)-c; r.x*=cos(yaw); q=headMove(c+toss(c),1.)+r; q.x-=sin(yaw)*14.*clamp(length(r)/200.,0.,1.); }        // the ponytail rides on the point where it is tied
   if(kind==8){                                       // collar: its image-left tip curled into the neck; pull that corner out and down to lie along it
     float k=(1.-smoothstep(492.,556.,q.y))*(1.-smoothstep(484.,520.,q.x)); q+=vec2(-6.5,9.)*k; }
+  if(kind==7) q+=toss(src)*(1.-smoothstep(490.,575.,src.y));
   if(kind==7||kind==8) q=headMove(q,half_*(1.-smoothstep(498.,582.,q.y)));                      // neck: with the head under the chin, with the chest at the collar
   if(kind==6){ q=rot(q,piv,tas*smoothstep(22.,60.,q.y-piv.y)); q.y-=rise; }
   if(kind==3){ q=rot(q,vec2(270.,1405.),gunA); q.y-=gunUp; }
@@ -51,7 +70,7 @@ void main(){
   gl_Position=vec4((uProjectionMatrix*uWorldTransformMatrix*uTransformMatrix*vec3(q,1.)).xy,0.,1.);
 }`;
 const FRAGMENT = `#version 300 es
-precision highp float; in vec2 uv; in vec2 src; in vec4 tint; in float edge; uniform sampler2D uTexture; uniform float fade,shadowLod; uniform vec4 box; uniform int face; uniform vec2 lid; uniform float jaw,shadow; out vec4 o;
+precision highp float; in vec2 uv; in vec2 src; in float fold; in vec4 tint; in float edge; uniform sampler2D uTexture; uniform float fade,shadowLod; uniform vec4 box; uniform int face; uniform vec2 lid; uniform vec2 burn; uniform float rage,fl_,jaw,shadow,smirk,brow,glare,huff,ember,glint; out vec4 o;
 vec4 finish(vec4 c){return c*tint*mix(1.,clamp(edge/.05,0.,1.)*clamp((1.-edge)/.05,0.,1.),fade);}
 float cr(float a,float b,float c,float d,float f){return b+.5*f*(c-a+f*(2.*a-5.*b+4.*c-d+f*(3.*(b-c)+d-a)));}
 #define CURVE(N,A) float N(float x){float f=clamp(x,0.,6.999);int i=int(f);return cr(A[max(i-1,0)],A[i],A[i+1],A[min(i+2,7)],f-float(i));}
@@ -63,19 +82,56 @@ const float RU[8]=float[8](397.5,395.8,394.4,393.,392.,391.2,390.6,390.5);
 const float RT[8]=float[8](405.,399.9,397.8,396.9,396.6,397.,398.4,400.4);
 const float RB[8]=float[8](405.4,405.2,404.8,404.8,404.7,403.8,402.2,400.6);
 const float LP[8]=float[8](475.,474.6,474.1,474.2,474.9,474.2,475.1,475.);
-CURVE(lu,LU) CURVE(lt,LT) CURVE(lb,LB) CURVE(ru,RU) CURVE(rt,RT) CURVE(rb,RB) CURVE(lp,LP)
-vec2 close_(float y,float U,float T,float B,float c){      // the lid slides down over the eye; its lash edge keeps its thickness
-  float N=mix(T,B+.35,c),k=min(1.8,(T-U)*.5),w=(1.-smoothstep(N-.45,N+.45,y))*step(U,y);
-  return vec2(y>N-k?y-(N-T):U+(y-U)*(T-k-U)/(N-k-U),w);      // x: where to read the lid, y: how much of it shows here
+const float LC[8]=float[8](399.,399.6,401.9,403.2,403.7,403.7,404.2,404.7);
+const float RC[8]=float[8](405.2,404.8,404.2,404.,403.9,403.2,401.8,400.5);
+CURVE(lu,LU) CURVE(lt,LT) CURVE(lb,LB) CURVE(ru,RU) CURVE(rt,RT) CURVE(rb,RB) CURVE(lc,LC) CURVE(rc,RC) CURVE(lp,LP)
+vec3 close_(float y,float U,float T,float B,float C,float c){      // the lid slides down over the eye; its lash edge keeps its thickness
+  float M=mix(B,C,c),N=mix(T,M+.35,c),k=min(1.8,(T-U)*.5),w=(1.-smoothstep(N-.45,N+.45,y))*step(U,y);
+  if(y>N+.45&&y>M&&y<B+3.) return vec3(B+.6*c+(y-M)*(3.-.6*c)/(B+3.-M),1.,0.);      // the lower lid comes up to meet it
+  return vec3(y>N-k?y-(N-T):U+(y-U)*(T-k-U)/(N-k-U),w,c*smoothstep(U,U+2.,y)*(1.-smoothstep(N-k-1.6,N-k-.2,y)));      // where to read the lid, how much of it shows here, blur
 }
+// firelight from below: the daylight sinks, red light climbs up and catches the lower edges. Cold flash: runs up the plates after the blow.
+vec4 light(vec4 c){
+  c.rgb*=1.+fold;
+  if(face==2&&glint>0.){ float y=mix(1330.,540.,glint)+(src.x-515.)*.22, b=exp(-pow((src.y-y)/46.,2.))*sin(3.1416*min(1.,glint*1.05)); float l=dot(c.rgb,vec3(.3,.5,.2)); c.rgb+=b*(c.rgb*1.7+vec3(.30,.36,.42)*smoothstep(.05,.45,l)*c.a); }
+  if(ember>0.){
+    float under=clamp(textureLod(uTexture,uv,shadowLod).a-textureLod(uTexture,uv+vec2(0.,16./box.w),shadowLod+.6).a,0.,1.); if(face==1) under*=smoothstep(418.,470.,src.y);
+    float low=smoothstep(330.,1250.,src.y), l=dot(c.rgb,vec3(.3,.55,.15));
+    vec3 d=c.rgb*mix(vec3(.60,.50,.54),vec3(.92,.70,.62),low);
+    d+=vec3(1.,.27,.07)*(l*(.16+.42*low)+.30*under*c.a);
+    c.rgb=mix(c.rgb,min(d,vec3(c.a)),ember*(.9+.1*sin(fl_*7.)*sin(fl_*4.3)));
+  }
+  return c;
+}
+// line of fire: a field that grows from the chin to the tips of the horns, uneven like burning paper; burn.x puts the mask on, burn.y takes it off
+float hash(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float noise(vec2 p){vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+vec4 fire(vec2 q){                                 // mask shown, heat of the line, scorching ahead of it, glow on what it has just left
+  float f=(540.-q.y)/330.+.20*(.65*noise(q*.06)+.35*noise(q*.21)-.5); vec2 d=mix(vec2(-.16),vec2(1.16),burn)-f, on=smoothstep(0.,.012,d), live=step(.0001,burn)*step(burn,vec2(.9999));
+  return vec4(on.x*(1.-on.y),max(live.x*exp(-abs(d.x)/.022),live.y*exp(-abs(d.y)/.022)),live.x*(1.-smoothstep(0.,.2,-d.x)),max(live.x*on.x*exp(-d.x/.09),live.y*exp(-abs(d.y)/.09)));
+}
+const vec3 HOT=vec3(1.,.52,.14),RED=vec3(.85,.16,.03);
 void main(){
+  if(face==3){
+    vec4 c=light(texture(uTexture,uv)),f=fire(src); vec2 a=(src-vec2(530.,391.5))/vec2(9.,6.5),b=(src-vec2(595.,392.5))/vec2(8.,6.5);
+    float e=exp(-dot(a,a))+exp(-dot(b,b)), w=exp(-dot(a,a)*.12)+exp(-dot(b,b)*.12);
+    c.rgb+=c.a*(rage*(e*vec3(1.,.42,.06)+w*vec3(.20,.03,.0))+f.y*HOT+f.w*RED*.55); c.rgb=min(c.rgb,vec3(c.a)); o=finish(c*f.x); return;
+  }
   if(shadow>0.){o=vec4(0.,0.,0.,textureLod(uTexture,uv,shadowLod).a*shadow*smoothstep(1000.,1120.,src.y));o=finish(o);return;}
-  if(face==0){o=finish(texture(uTexture,uv));return;}
-  vec2 q=src; float shade=1.,open=0.;
+  if(face!=1){o=finish(light(texture(uTexture,uv)));return;}
+  vec2 q=src; float shade=0.,open=0.;
+  // brow: the brow on the image-left goes up in a bow; glare: both brows are drawn down at their inner ends
+  if(brow>.001) q.y+=5.*brow*exp(-pow((q.x-524.)/21.,2.))*smoothstep(338.,372.,q.y)*(1.-smoothstep(387.,395.5,q.y));
+  if(glare>.001) q.y-=2.2*glare*exp(-pow((q.x-563.)/30.,2.))*smoothstep(362.,380.,q.y)*(1.-smoothstep(388.,401.,q.y));
+  // smirk: only the corner on the image-left is drawn out and up, moustache and cheek go with it
+  if(smirk>.001){ vec2 c=(q-vec2(537.,473.))/vec2(14.,12.),k=(q-vec2(523.,452.))/vec2(15.,17.),e=(q-vec2(523.,411.))/vec2(17.,7.);
+    q+=smirk*(exp(-dot(c,c))*vec2(2.6,6.4)+exp(-dot(k,k))*vec2(.8,3.6)+exp(-dot(e,e))*vec2(0.,1.3)); }
+  // huff: the wings of the nose spread
+  if(huff>.001){ vec2 a=(q-vec2(546.,443.))/vec2(6.5,9.),b=(q-vec2(575.,442.))/vec2(5.,9.); q+=huff*(exp(-dot(a,a))*vec2(2.4,1.2)+exp(-dot(b,b))*vec2(-1.8,1.2)); }
   float a=(q.x-510.)/5., b=(q.x-575.)/(30./7.);
-  vec2 z=vec2(q.y,0.);
-  if(lid.x>.001&&a>0.&&a<7.) z=close_(q.y,lu(a),lt(a),lb(a),lid.x);
-  if(lid.y>.001&&b>0.&&b<7.) z=close_(q.y,ru(b),rt(b),rb(b),lid.y);
+  vec3 z=vec3(q.y,0.,0.);
+  if(lid.x>.001&&a>0.&&a<7.) z=close_(q.y,lu(a),lt(a),lb(a),lc(a),lid.x), shade=lid.x*smoothstep(lt(a)-2.,lt(a)-.3,z.x)*sin(3.1416*a/7.);
+  if(lid.y>.001&&b>0.&&b<7.) z=close_(q.y,ru(b),rt(b),rb(b),rc(b),lid.y), shade=lid.y*smoothstep(rt(b)-2.,rt(b)-.3,z.x)*sin(3.1416*b/7.);
   if(abs(jaw)>.01&&q.y>470.){
     float x=(q.x-557.5)/23.,sh=max(0.,1.-x*x),L=lp(clamp((q.x-535.)/(45./7.),0.,7.)),d=q.y-L;
     if(d>0.){
@@ -85,8 +141,12 @@ void main(){
     }
   }
   o=textureGrad(uTexture,(q-box.xy)/box.zw,dFdx(uv),dFdy(uv));
-  if(z.y>0.) o=mix(o,textureGrad(uTexture,(vec2(src.x,z.x)-box.xy)/box.zw,dFdx(uv),dFdy(uv)),z.y);
+  if(z.y>0.){ vec4 l=textureGrad(uTexture,(vec2(q.x,z.x)-box.xy)/box.zw,dFdx(uv),dFdy(uv)); if(l.a>.2) l/=mix(1.,l.a,min(1.,lid.x*4.)); l.rgb*=1.-.4*shade; o=mix(o,l,z.y); }
   o.rgb=mix(o.rgb,vec3(.10,.035,.03)*o.a,open);
+  o=light(o);
+  if(burn.x>0.){ vec4 f=fire(src); vec2 e=(src-vec2(556.,430.))/vec2(66.,122.); float w=1.-smoothstep(.7,1.05,dot(e,e));
+    o.rgb*=1.-.85*f.z*w; o.rgb=min(o.rgb+o.a*w*(f.y*HOT+f.w*RED*.5),vec3(o.a));
+    o*=1.-f.x*smoothstep(478.5,480.5,src.x)*smoothstep(438.,446.,src.y); }      // the mask takes the place of his chin
   o=finish(o);
 }`;
 
@@ -107,6 +167,67 @@ const UP = .95, HOLD = .28, FALL = .13, HIT = UP + HOLD + FALL;
 const stampAt = u => u <= 0 ? 0 : u < UP ? ease(u / UP) : u < UP + HOLD ? 1 + .05 * Math.sin((u - UP) / HOLD * Math.PI)
   : u < HIT ? 1 - ((u - UP - HOLD) / FALL) ** 2 : u < HIT + .11 ? .07 * Math.sin((u - HIT) / .11 * Math.PI) : 0;
 
+// The two long scenes, shared word for word by the page and the Pixi actor. Values over time: [second, value], eased between.
+// tenka (Tenka Fubu): bored, he looks away and drums his fingers on the knee twice, the second time faster; everything stops, only the eyes come round
+//   to the viewer; the gun is driven into the ground, the blow throws cape and hair open; while they sink he lowers the chin and sneers.
+// maou (Demon King): he bows into shadow and firelight, a line of fire climbs from the chin and leaves an oni mask behind; the head comes up and
+//   he laughs until the whole body shakes (mouth: three drawn frames); sudden silence; the fire climbs again and gives his own face back, sneering.
+const BLOW=4.55;                                                  // the gun butt lands
+const PLAY={
+  tenka:{len:8.9,gun:BLOW-1.36,hit:BLOW,
+    taps:[[.95,.17,.15],[1.95,.105,.11]],                         // start, seconds from finger to finger, seconds a finger takes to rise
+    still:[[2.45,0],[2.6,1],[3.2,1],[3.7,0]],
+    away:[[.05,0],[.5,1],[2.75,1],[3.25,0]],face:[[.25,0],[1.05,1],[3.2,1],[4.0,0]],
+    chin:[[.25,0],[1.05,-2.2],[3.1,-2.2],[4.1,2.6],[4.42,2.6],[4.62,-1.2],[5.0,-.6],[5.9,-5.2],[7.5,-5.2],[8.7,0]],
+    up:[[5.0,0],[5.8,1],[7.5,1],[8.5,0]],glare:[[4.4,0],[4.6,1],[5.0,.7],[5.9,1],[7.4,1],[8.5,0]],
+    smirk:[[5.7,0],[6.35,1],[7.5,1],[8.6,0]],glint:[[BLOW,0],[BLOW+.95,1]]},
+  maou:{len:11.2,
+    chin:[[.2,0],[1.25,-7.5],[2.45,-7.5],[2.95,5.5],[4.9,4],[5.35,-3],[5.8,7],[7.3,5],[7.75,-2.5],[8.6,-2.5],[9.6,-1],[10,-1],[11.1,0]],
+    lid:[[.3,0],[1.1,.8],[2.3,.8],[2.5,0]],low:[[.2,0],[1,1],[2.6,1],[2.9,0]],
+    ember:[[.2,0],[1.3,1],[9.3,1],[10.9,0]],wind:[[1.2,0],[3,.9],[7.3,.9],[9.5,0]],
+    burn:[[1.0,0],[2.75,1]],quench:[[8.3,0],[9.9,1]],rage:[[2.2,0],[2.55,1],[2.9,.5],[7.6,.5],[7.9,1],[8.5,1],[9.5,0]],
+    laugh:[[1.35,0],[1.7,.16],[2.5,.22],[2.95,1],[4.7,.9],[5.05,.12],[5.4,.12],[5.75,1.12],[7.1,1],[7.55,0]],
+    still:[[7.55,0],[7.65,1],[8.35,1],[8.9,0]],
+    glare:[[8.4,1],[10,1],[10.9,0]],smirk:[[.7,0],[1.2,.8],[10,.8],[11,0]],brow:[[9.8,0],[10,1],[10.4,1],[11.1,0]],
+    huff:[[9.8,0],[10,1],[10.2,.8],[10.6,0]],snort:9.85,mask:2.6,unmask:8.3}};
+const keyAt=(k,u)=>{if(!k||u<=k[0][0])return 0;for(let i=1;i<k.length;i++)if(u<k[i][0]){const x=(u-k[i-1][0])/(k[i][0]-k[i-1][0]);return k[i-1][1]+(k[i][1]-k[i-1][1])*x*x*x*(x*(6*x-15)+10);}return k[k.length-1][1];};
+// S pose; k the running scene ({} when none); u seconds since its start; on(n) true in the step that passes second n; say(event); hair strength B
+const perform=(S,k,u,on,say,dt,B)=>{
+  const D=Math.PI/180,v=n=>keyAt(k[n],u),f=v('face'),aw=v('away'),up=v('up'),low=v('low'),w=v('wind'),hu=v('huff');
+  S.back=(v('chin')+1.1*hu)*D;S.glare=v('glare');S.smirk=v('smirk');S.brow=v('brow');S.huff=hu;S.ember=v('ember');S.glint=k.glint&&u>k.glint[0][0]&&u<k.glint[1][0]?(u-k.glint[0][0])/(k.glint[1][0]-k.glint[0][0]):0;
+  const l=v('lid');S.lid=[Math.max(S.lid[0],l),Math.max(S.lid[1],l)];
+  if(k.face)S.yaw=S.yaw*(1-Math.min(1,u/.4))+4.6*D*f;
+  if(hu){S.rise-=3*hu;S.jaw-=.6*hu;}
+  for(const e of['snort','mask','unmask'])if(k[e]&&on(k[e]))say(e);
+  // laughter: each "ha" heaves the trunk up and lets it drop, the head follows a moment later and is thrown back; stronger laughter is also quicker
+  const la=v('laugh'),h0=S.ha||0;S.ha=la>.01?h0+dt*(3.1+.9*la):0;const heave=p=>p>0?Math.abs(Math.sin(Math.PI*p))**1.3:0,b1=heave(S.ha),b2=heave(S.ha-.17);
+  if(la>.01){const c=Math.min(1,la*1.5);S.rise=S.rise*(1-c)+21*la*b1;S.headRise=S.headRise*(1-c)+26*la*b2;S.back+=la*(2.4*b2-1)*D;S.lean+=.55*la*D*Math.sin(Math.PI*S.ha);S.gunA+=.22*la*D*Math.sin(2*Math.PI*S.ha);
+    S.tas=S.tas.map((a,i)=>a+(i?1:-1)*.07*la*Math.sin(2*Math.PI*S.ha-1));}
+  // the face: 0 his own, 1 to 3 the mask with its mouth shut, half open, open
+  S.burn=[v('burn'),v('quench')];S.rage=v('rage')*(1+.12*Math.sin(u*31)*Math.sin(u*13));const jw=la<.05?0:la<.5?(b2>.55?.5:0):b2;
+  S.mask=S.burn[0]>0&&S.burn[1]<1?jw>.66?3:jw>.3?2:1:0;if(la>.5&&Math.floor(S.ha)!==Math.floor(h0))say('ha');
+  // sparks: thick at the line of fire, a few during the laughter; [per second, height of the line]
+  const q=S.burn[0]>0&&S.burn[0]<1?S.burn[0]:S.burn[1]>0&&S.burn[1]<1?S.burn[1]:-1;S.sparks=q<0?[k.laugh&&S.mask?16:0,540]:[55,575-436*q];
+  // fingers: each is drawn up slowly and dropped fast
+  S.fin=[0,0,0,0];
+  for(const [t0,gap,rise] of k.taps||[])for(let i=0;i<4;i++){const x=u-t0-i*gap,z=[.8,1,.95,.85][i];
+    if(x>0&&x<rise+.06)S.fin[i]=z*(x<rise?Math.sin(x/rise*Math.PI/2)**2:1-((x-rise)/.06)**2);
+    if(on(t0+i*gap+rise+.06))say('tap');}
+  // cape: a damped swing thrown open by the blow; in the wind it streams with travelling waves
+  const c=S.cape??={a:0,v:0},o=2*Math.PI*.5;if(k.hit&&on(k.hit))c.v+=6.2;if(la>.5&&Math.floor(S.ha)!==Math.floor(h0))c.v+=.7*la;
+  c.v+=(-c.a*o*o-c.v*2*.42*o)*dt;c.a+=c.v*dt;S.flare=Math.max(c.a,-.12)+.32*w;S.wind=w;S.fl=(S.fl||0)+dt*(2.2+3.4*w);
+  S.wa=B*(1+1.1*w);S.look=[S.look[0]*(1-Math.max(aw,up,low))+2.6*aw,S.look[1]+1.5*aw-1.5*up+1.3*low];
+};
+
+let sparkTexture = null;
+function getSparkTexture() {
+  if (sparkTexture && !sparkTexture.destroyed) return sparkTexture;
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,220,140,1)'); g.addColorStop(.35, 'rgba(255,120,30,.8)'); g.addColorStop(1, 'rgba(200,40,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+  return (sparkTexture = Texture.from(c));
+}
 let dustTexture = null;
 function getDustTexture() {
   if (dustTexture && !dustTexture.destroyed) return dustTexture;
@@ -155,33 +276,36 @@ window.Nobunaga = class Nobunaga extends Container {
     /** live settings: breath px, hair x, sway deg, speed x, yaw deg, roll deg */
     this.params = { ...manifest.params, ...options.params };
     /** which moves start by themselves */
-    this.auto = { blink: true, mouth: true, turn: true, roll: true, stamp: true, ...options.auto };
+    this.auto = { blink: true, mouth: true, turn: true, roll: true, tenka: true, maou: true, ...options.auto };
     this.dustEnabled = options.dust ?? true;
-    this.pose = { t: 0, rise: 0, headRise: 0, ph: 0, gunA: 0, tas: [0, 0], yaw: 0, ponyLag: 0, lid: [0, 0], jaw: 0, lean: 0, gunUp: 0, shake: 0 };
+    this.pose = { t: 0, rise: 0, headRise: 0, ph: 0, gunA: 0, tas: [0, 0], yaw: 0, ponyLag: 0, lid: [0, 0], jaw: 0, lean: 0, gunUp: 0, shake: 0, tb: 0, wa: 1, look: [0, 0], fin: [0, 0, 0, 0], back: 0, flare: 0, wind: 0, fl: 0, fl_: 0, smirk: 0, brow: 0, glare: 0, huff: 0, ember: 0, glint: 0, burn: [0, 0], rage: 0, mask: 0, sparks: [0, 0] };
     this._tassels = [spring(.95, .1), spring(.86, .1)];
     this._pony = spring(1.1, .22);
     this._lastTurn = null;
     this._puffs = [];
     this._moves = {
       blink: { at: 1.8, t0: -9, twice: false }, mouth: { at: 6, t0: -9, keys: [] }, turn: { at: 3, t0: -9, end: -9, keys: [] },
-      roll: { at: 11, t0: -9, end: -9, keys: [] }, stamp: { at: rnd(8, 14), t0: -9, end: -9, hit: true },
+      roll: { at: 11, t0: -9, end: -9, keys: [] }, stamp: { t0: -9, end: -9, hit: true },
+      scene: { at: rnd(6, 9), t0: -9, end: -9, kind: 'tenka', next: 'tenka', asked: null },
     };
     const f = 'f32';
     this._shared = new UniformGroup({
       rise: { value: 0, type: f }, headRise: { value: 0, type: f }, ph: { value: 0, type: f }, gunA: { value: 0, type: f }, wt: { value: 0, type: f },
       wa: { value: 1, type: f }, yaw: { value: 0, type: f }, ponyLag: { value: 0, type: f }, jaw: { value: 0, type: f }, lean: { value: 0, type: f },
-      gunUp: { value: 0, type: f }, fade: { value: (options.fadeEdges ?? true) ? 1 : 0, type: f },
+      gunUp: { value: 0, type: f }, back: { value: 0, type: f }, flare: { value: 0, type: f }, wind: { value: 0, type: f }, fl: { value: 0, type: f }, fl_: { value: 0, type: f }, smirk: { value: 0, type: f }, brow: { value: 0, type: f }, glare: { value: 0, type: f }, huff: { value: 0, type: f }, ember: { value: 0, type: f }, glint: { value: 0, type: f }, rage: { value: 0, type: f }, burn: { value: new Float32Array(2), type: 'vec2<f32>' },
+      look: { value: new Float32Array(2), type: 'vec2<f32>' }, fin: { value: new Float32Array(4), type: 'vec4<f32>' }, fade: { value: (options.fadeEdges ?? true) ? 1 : 0, type: f },
       grip: { value: new Float32Array(2), type: 'vec2<f32>' }, lid: { value: new Float32Array(2), type: 'vec2<f32>' },
     });
     this._body = this.addChild(new Container());
     this._own = [];                                                      // geometries and shaders to free in destroy()
-    this._tasselUniforms = [];
+    this._tasselUniforms = []; this._masks = [];
     for (const l of manifest.layers) {
       if (l.name === 'floor' && options.floor === false) continue;
       const texture = textures[l.name], geometry = gridGeometry(l.box);
       if (l.name === 'gun') { this._shadow = this._mesh(l, texture, geometry, true); this._shadow.visible = false; }
       const m = this._mesh(l, texture, geometry, false);
       if (l.kind === 6) this._tasselUniforms.push([m.shader.resources.layer.uniforms, l.name === 'tassel_r' ? 1 : 0]);
+      if (l.face === 3) { this._masks.push(m); m.visible = false; }            // the drawn frames of the mask: mouth shut, half open, open
       this._own.push(geometry);
     }
     this._dust = this._body.addChild(new Container());
@@ -190,7 +314,7 @@ window.Nobunaga = class Nobunaga extends Container {
 
   _mesh(l, texture, geometry, shadow) {
     const layer = new UniformGroup({
-      kind: { value: shadow ? 0 : l.kind, type: 'i32' }, face: { value: l.name === 'head' ? 1 : 0, type: 'i32' }, half_: { value: l.half, type: 'f32' },
+      kind: { value: shadow ? 0 : l.kind, type: 'i32' }, face: { value: shadow ? 0 : l.face, type: 'i32' }, half_: { value: l.half, type: 'f32' },
       piv: { value: new Float32Array(l.pivot ?? [0, 0]), type: 'vec2<f32>' }, tas: { value: 0, type: 'f32' }, box: { value: new Float32Array(l.box), type: 'vec4<f32>' },
       shadow: { value: 0, type: 'f32' }, shadowLod: { value: 3 + Math.log2(texture.source.pixelWidth / l.box[2]), type: 'f32' },
     });
@@ -223,11 +347,28 @@ window.Nobunaga = class Nobunaga extends Container {
   /** tilt head and upper body (roll) */
   tilt() { this._plan(this._moves.roll, 1, .9, .8, rnd(10, 20)); }
 
-  /** lift the gun and drive its butt on the ground; emits 'impact' at the blow. Returns false while a stamp is still running. */
-  stamp() {
+  /** Tenka Fubu, 8.9 s: he looks away and drums his fingers ('tap' 8 times), freezes, drives the gun into the ground ('impact' after 4.55 s), cape and hair fly open, he sneers. Starts at once, or when a turn, tilt or stamp is over. */
+  tenka() { this._ask('tenka'); }
+
+  /** The Demon King, 11.2 s: he bows, fire burns an oni mask onto his face ('mask' after 2.6 s), he roars with laughter ('ha' at every heave), falls silent, the mask burns away ('unmask' after 8.3 s), 'snort' after 9.85 s */
+  maou() { this._ask('maou'); }
+
+  _ask(kind) { const e = this._moves.scene; if (this.pose.t < e.end) return; e.asked = kind; }
+
+  _scene(kind) {
+    const E = this._moves, e = E.scene, t = this.pose.t, n = PLAY[kind].len;
+    if (t < E.turn.end || t < E.roll.end || t < E.stamp.end) return;
+    Object.assign(e, { kind, asked: null, t0: t, end: t + n, at: t + n + rnd(9, 18), next: kind === 'tenka' ? 'maou' : 'tenka' });
+    E.turn.at = Math.max(E.turn.at, e.end + rnd(2, 5)); E.roll.at = Math.max(E.roll.at, e.end + rnd(4, 9));
+    E.blink.at = t + n + rnd(.6, 1.6); E.mouth.at = Math.max(E.mouth.at, e.end + 1); E.mouth.keys = [];
+    this.emit(kind);
+  }
+
+  /** lift the gun and drive its butt on the ground; emits 'impact' at the blow */
+  _stamp() {
     const e = this._moves.stamp, t = this.pose.t;
     if (t <= e.end) return false;
-    Object.assign(e, { t0: t, end: t + HIT + .9, at: t + HIT + .9 + rnd(12, 26), hit: false });
+    Object.assign(e, { t0: t, end: t + HIT + .9, hit: false });
     return true;
   }
 
@@ -246,22 +387,31 @@ window.Nobunaga = class Nobunaga extends Container {
   }
 
   _sim(dt) {
-    const S = this.pose, P = this.params, E = this._moves, A = this.auto, t = S.t += dt, B = P.breath;
-    S.rise = B * breath(t); S.headRise = B * breath(t - .12); S.ph = -.0009 * S.headRise;
-    S.gunA = P.sway * RAD * (.62 * Math.sin(t * .95) + .28 * Math.sin(t * 1.63 + .8) + .1 * Math.sin(t * 3.1));
-    this._tassels.forEach((s, i) => { step(s, .0045 * (S.rise - B / 2) * (i ? 1 : -1) + .012 * Math.sin(t * 1.1 + i), dt); S.tas[i] = s.a; });
+    const S = this.pose, P = this.params, E = this._moves, A = this.auto, t = S.t += dt, B = P.breath, q = E.scene;
+    const b = S.tb += dt * (1 - (t < q.end ? keyAt(PLAY[q.kind].still, t - q.t0) : 0));      // idle clock: stands still when he does
+    S.rise = B * breath(b); S.headRise = B * breath(b - .12); S.ph = -.0009 * S.headRise;
+    S.gunA = P.sway * RAD * (.62 * Math.sin(b * .95) + .28 * Math.sin(b * 1.63 + .8) + .1 * Math.sin(b * 3.1));
+    this._tassels.forEach((s, i) => { step(s, .0045 * (S.rise - B / 2) * (i ? 1 : -1) + .012 * Math.sin(b * 1.1 + i), dt); S.tas[i] = s.a; });
 
     if (A.blink && t > E.blink.at) this.blink();
     if (A.mouth && t > E.mouth.at) this.mouth();
+    const auto = A.tenka && A.maou ? q.next : A.tenka ? 'tenka' : A.maou ? 'maou' : null;
+    if (t > q.end && q.asked) this._scene(q.asked);
+    else if (t > q.at && auto) this._scene(auto);
+    else if (t > q.end) {
     if (A.turn && t > E.turn.at && t > E.roll.end) this.turn();          // turn and tilt never start together on their own
     if (A.roll && t > E.roll.at && t > E.turn.end) this.tilt();
-    if (A.stamp && t > E.stamp.at) this.stamp();
+    }
 
     const lid = u => Math.max(lidAt(u), E.blink.twice ? lidAt(u - .36) : 0);
     S.lid[0] = lid(t - E.blink.t0); S.lid[1] = lid(t - E.blink.t0 - .008);
     S.jaw = 0; for (const [u, d, a] of E.mouth.keys) { const x = (t - E.mouth.t0 - u) / d; if (x > 0 && x < 1) S.jaw += a * Math.sin(Math.PI * x) ** 2; }
     S.yaw = P.yaw * RAD * (track(E.turn.keys, t - E.turn.t0) + .07 * Math.sin(t * .61));
     const roll = P.roll * RAD * track(E.roll.keys, t - E.roll.t0); S.ph += .6 * roll; S.lean = .9 * roll;
+    S.look = [2.2 * (track(E.turn.keys, t - E.turn.t0 + .2) - .5 * track(E.turn.keys, t - E.turn.t0)), 0];      // the eyes go first, the head follows
+    const k = t < q.end ? PLAY[q.kind] : {}, u = t - q.t0, on = n => t < q.end && u >= n && u - dt < n;
+    if (k.gun && on(k.gun)) this._stamp();
+    perform(S, k, u, on, e => this.emit(e), dt, P.hair); S.fl_ = t; this._spark(dt);
 
     const a = t - E.stamp.t0 - HIT, up = stampAt(t - E.stamp.t0); S.gunUp = 50 * up; S.gunA -= .9 * RAD * up;
     if (a >= 0 && !E.stamp.hit) { E.stamp.hit = true; this._impact(); }
@@ -270,15 +420,25 @@ window.Nobunaga = class Nobunaga extends Container {
     for (let i = this._puffs.length; i--;) {
       const p = this._puffs[i]; p.age += dt;
       if (p.age > p.life) { p.sprite.destroy(); this._puffs.splice(i, 1); continue; }
-      const f = Math.exp(-3.2 * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 16 * dt;
+      if (p.fire) p.vx += dt * 260 * Math.sin(p.age * 9 + p.life * 40);
+      else { const f = Math.exp(-3.2 * dt); p.vx *= f; p.vy *= f; p.r += 16 * dt; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
     }
     const now = .5 * S.yaw + roll, v = (now - (this._lastTurn ?? now)) / dt; this._lastTurn = now;
     step(this._pony, -.55 * v, dt); S.ponyLag = this._pony.a;
   }
 
+  /** embers rise from the line of fire, a few from below during the laughter */
+  _spark(dt) {
+    const [rate, y] = this.pose.sparks; if (!this.dustEnabled || Math.random() >= rate * dt) return;
+    const line = rate > 40, sprite = this._dust.addChild(new Sprite(getSparkTexture())); sprite.anchor.set(.5); sprite.blendMode = 'add';
+    this._puffs.push({ fire: true, sprite, x: line ? rnd(500, 618) : rnd(300, 800), y: line ? y + rnd(-14, 14) : rnd(500, 1000), vx: rnd(-40, 45), vy: -(line ? rnd(170, 380) : rnd(60, 190)), r: rnd(3, 6.5), age: 0, life: line ? rnd(.4, .95) : rnd(.6, 1.5) });
+  }
+
   _impact() {
-    this._tassels.forEach((s, i) => { s.v += (i ? 1 : -1) * .55; }); this._pony.v += .5;
-    if (this.dustEnabled) for (let i = 0; i < 26; i++) {
+    const big = this.pose.t < this._moves.scene.end;
+    this._tassels.forEach((s, i) => { s.v += (i ? 1 : -1) * (big ? 1 : .55); }); this._pony.v += big ? 1.7 : .5;
+    if (this.dustEnabled) for (let i = 0; i < (big ? 44 : 26); i++) {
       const d = Math.random() < .5 ? -1 : 1, sprite = this._dust.addChild(new Sprite(getDustTexture())); sprite.anchor.set(.5);
       this._puffs.push({ sprite, x: 275 + d * rnd(5, 48), y: 1408 + rnd(-5, 6), vx: d * rnd(25, 150), vy: -rnd(8, 60), r: rnd(5, 13), age: 0, life: rnd(.5, 1.15) });
     }
@@ -288,14 +448,15 @@ window.Nobunaga = class Nobunaga extends Container {
   /** hand the pose to the shaders */
   _apply() {
     const S = this.pose, u = this._shared.uniforms;
-    for (const k of ['rise', 'headRise', 'ph', 'gunA', 'yaw', 'ponyLag', 'jaw', 'lean', 'gunUp']) u[k] = S[k];
-    u.wt = S.t; u.wa = this.params.hair; u.lid[0] = S.lid[0]; u.lid[1] = S.lid[1];
+    for (const k of ['rise', 'headRise', 'ph', 'gunA', 'yaw', 'ponyLag', 'jaw', 'lean', 'gunUp', 'back', 'flare', 'wind', 'fl', 'fl_', 'smirk', 'brow', 'glare', 'huff', 'ember', 'glint', 'rage']) u[k] = S[k];
+    u.wt = S.tb; u.wa = S.wa; u.look.set(S.look); u.burn.set(S.burn); u.fin.set(S.fin); u.lid[0] = S.lid[0]; u.lid[1] = S.lid[1];
     const gx = 255 - 270, gy = 765 - 1405, c = Math.cos(S.gunA), s = Math.sin(S.gunA);
     u.grip[0] = c * gx - s * gy - gx; u.grip[1] = s * gx + c * gy - gy - S.gunUp;
     for (const [w, i] of this._tasselUniforms) w.tas = S.tas[i];
     if (this._shadow) { const k = Math.min(.4, S.gunUp * .02); this._shadow.visible = k > .002; this._shadow.shader.resources.layer.uniforms.shadow = Math.max(k, .001); }
+    this._masks.forEach((m, i) => { m.visible = i + 1 === S.mask; });
     this._body.y = S.shake;
-    for (const p of this._puffs) { const k = p.age / p.life; p.sprite.position.set(p.x, p.y); p.sprite.width = p.sprite.height = 2 * p.r; p.sprite.alpha = .42 * Math.min(1, k * 8) * (1 - k) ** 1.5; }
+    for (const p of this._puffs) { const k = p.age / p.life; p.sprite.position.set(p.x, p.y); p.sprite.width = p.sprite.height = 2 * p.r; p.sprite.alpha = p.fire ? Math.min(1, k * 9) * (1 - k) : .42 * Math.min(1, k * 8) * (1 - k) ** 1.5; }
   }
 
   /** frees this character; the layer textures stay in Assets, so another one can be made at once */
@@ -306,5 +467,5 @@ window.Nobunaga = class Nobunaga extends Container {
   }
 }
 
-Nobunaga.manifest = {"width":1024,"height":1536,"layers":[{"name":"backing","box":[0,0,1024,1536],"kind":0,"half":1},{"name":"floor","box":[0.0,1354.0,1024.0,182.0],"kind":0,"half":1},{"name":"ponytail","box":[245.0,100.0,307.0,331.5],"kind":4,"half":1},{"name":"sleeve_l","box":[41.0,624.0,367.0,517.0],"kind":2,"half":1},{"name":"sleeve_r","box":[625.0,679.0,242.0,332.5],"kind":2,"half":0},{"name":"cuirass","box":[322.0,594.0,402.0,432.5],"kind":1,"half":1},{"name":"skirt_plates","box":[291.0,961.0,420.0,383.0],"kind":0,"half":1},{"name":"sash","box":[363.0,929.0,319.0,207.0],"kind":1,"half":0.5},{"name":"red_oversleeve","box":[631.0,858.0,333.0,302.5],"kind":2,"half":0},{"name":"cape","box":[0.0,466.0,1024.0,948.5],"kind":2,"half":0.25},{"name":"tassel_l","box":[368.0,640.0,78.5,224.0],"kind":6,"half":1,"pivot":[410,668]},{"name":"tassel_r","box":[530.0,636.0,84.5,216.5],"kind":6,"half":1,"pivot":[574,664]},{"name":"neck","box":[464.0,419.0,135.0,180.0],"kind":7,"half":1},{"name":"kimono_collar","box":[419.0,480.0,181.5,139.0],"kind":8,"half":0.8},{"name":"cord","box":[417.0,593.0,158.0,28.5],"kind":1,"half":1},{"name":"trousers","box":[8.0,1077.0,974.5,357.0],"kind":0,"half":1},{"name":"gun","box":[209.0,355.0,180.0,1061.5],"kind":3,"half":1},{"name":"sock","box":[277.0,1274.0,257.0,150.5],"kind":0,"half":1},{"name":"cuff_r","box":[699.0,961.0,229.5,178.5],"kind":0,"half":1},{"name":"hand_l","box":[195.0,673.0,129.5,152.0],"kind":3,"half":1},{"name":"hand_r","box":[703.0,1024.0,131.5,172.0],"kind":0,"half":1},{"name":"head","box":[416.0,241.0,226.5,297.5],"kind":5,"half":1},{"name":"hair_tie","box":[453.0,238.0,60.5,51.5],"kind":5,"half":1}],"params":{"breath":8.5,"hair":0.9,"sway":1.4,"speed":1,"yaw":4.5,"roll":0.7}};
+Nobunaga.manifest = {"width":1024,"height":1536,"layers":[{"name":"backing","box":[0,0,1024,1536],"kind":0,"half":1,"face":0},{"name":"floor","box":[0.0,1354.0,1024.0,182.0],"kind":0,"half":1,"face":0},{"name":"lining","box":[0.0,466.0,1024.0,947.0],"kind":9,"half":0.25,"face":0},{"name":"ponytail","box":[245.0,100.0,307.0,331.5],"kind":4,"half":1,"face":0},{"name":"sleeve_l","box":[41.0,624.0,367.0,517.0],"kind":2,"half":1,"face":0},{"name":"sleeve_r","box":[625.0,679.0,242.0,332.5],"kind":2,"half":0,"face":0},{"name":"cuirass","box":[322.0,594.0,402.0,432.5],"kind":1,"half":1,"face":2},{"name":"skirt_plates","box":[291.0,961.0,420.0,383.0],"kind":0,"half":1,"face":2},{"name":"sash","box":[363.0,929.0,319.0,207.0],"kind":1,"half":0.5,"face":0},{"name":"red_oversleeve","box":[631.0,858.0,333.0,302.5],"kind":2,"half":0,"face":0},{"name":"cape","box":[0.0,466.0,1024.0,948.5],"kind":9,"half":0.25,"face":0},{"name":"tassel_l","box":[368.0,640.0,78.5,224.0],"kind":6,"half":1,"face":0,"pivot":[410,668]},{"name":"tassel_r","box":[530.0,636.0,84.5,216.5],"kind":6,"half":1,"face":0,"pivot":[574,664]},{"name":"neck","box":[464.0,415.0,143.5,184.0],"kind":7,"half":1,"face":0},{"name":"kimono_collar","box":[419.0,480.0,181.5,139.0],"kind":8,"half":0.8,"face":0},{"name":"cord","box":[417.0,593.0,158.0,28.5],"kind":1,"half":1,"face":0},{"name":"trousers","box":[8.0,1077.0,974.5,357.0],"kind":0,"half":1,"face":0},{"name":"gun","box":[209.0,355.0,180.0,1061.5],"kind":3,"half":1,"face":2},{"name":"sock","box":[277.0,1274.0,257.0,150.5],"kind":0,"half":1,"face":0},{"name":"cuff_r","box":[699.0,961.0,229.5,178.5],"kind":0,"half":1,"face":0},{"name":"hand_l","box":[195.0,673.0,129.5,152.0],"kind":3,"half":1,"face":0},{"name":"hand_r","box":[704.0,1024.0,130.5,171.0],"kind":0,"half":1,"face":0},{"name":"fin0","box":[703.0,1089.0,40.5,86.5],"kind":11,"half":0,"face":0},{"name":"fin1","box":[723.0,1097.0,46.5,99.0],"kind":11,"half":1,"face":0},{"name":"fin2","box":[746.0,1099.0,51.0,95.0],"kind":11,"half":2,"face":0},{"name":"fin3","box":[777.0,1103.0,50.5,75.5],"kind":11,"half":3,"face":0},{"name":"eye_white","box":[508.0,388.0,100.0,24.0],"kind":5,"half":1,"face":0},{"name":"iris","box":[517.0,388.0,78.5,19.0],"kind":10,"half":1,"face":0},{"name":"head","box":[416.0,241.0,226.5,297.5],"kind":5,"half":1,"face":1},{"name":"oni0","box":[473.0,225.0,176.0,270.5],"kind":5,"half":1,"face":3},{"name":"oni1","box":[474.0,225.0,175.0,288.0],"kind":5,"half":1,"face":3},{"name":"oni2","box":[473.0,225.0,176.0,306.5],"kind":5,"half":1,"face":3},{"name":"hair_tie","box":[453.0,238.0,60.5,51.5],"kind":5,"half":1,"face":0}],"params":{"breath":8.5,"hair":0.9,"sway":1.4,"speed":1,"yaw":4.5,"roll":0.7}};
 }
