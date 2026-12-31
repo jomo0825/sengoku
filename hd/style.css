@@ -397,4 +397,16 @@ button{touch-action:none}
 @supports(width:1cqw){#lord:not(.mon),.bar>div{container-type:size}#panel #lord:not(.mon) img,.bar img{--x_:var(--ax);--f_:var(--fx);--wide:max(102cqw,66.7cqh,var(--zoom)*var(--z)*1cqmin);width:var(--wide);height:auto;max-width:none;transform:none;left:clamp(100cqw - var(--wide),var(--x_)*100cqw - var(--f_)*var(--wide),0cqw);top:clamp(100cqh - var(--wide)*1.5,var(--ay)*100cqh - var(--fy)*var(--wide),0cqh)}
 #panel #lord:not(.mon) img{--zoom:205;--ax:var(--phx);--ay:var(--phy);--z:var(--phz)}@media(min-width:900px) and (min-height:480px){#panel #lord:not(.mon) img{--zoom:140;--ax:var(--pcx);--ay:var(--pcy);--z:var(--pcz)}}@media(max-height:479px) and (orientation:landscape){#panel #lord:not(.mon) img{--zoom:255;--ax:var(--lsx);--ay:var(--lsy);--z:var(--lsz)}}
 .bar img{--zoom:225;--ax:var(--bsx);--ay:var(--bsy);--z:var(--bsz)}.bar.foe img{--x_:calc(1 - var(--ax));--f_:calc(1 - var(--fx))}@media(max-width:700px){.bar img{--ax:var(--bpx);--ay:var(--bpy);--z:var(--bpz)}}}
+
+/* 價錢：圖示＋數字，永遠一行 */
+.cost{display:inline-flex;align-items:center;gap:.12em;white-space:nowrap;font-style:normal}
+.cost i{width:1.35em;height:1.35em;flex:none;background:url(img/ui/icons.webp) calc(11*100%/15) 0/1600% 100%;filter:drop-shadow(0 1px 1px #000)}
+.cost .r{background-position-x:calc(12*100%/15)}
+.big{white-space:nowrap}.big .cost{margin-left:.45em;font-size:.86em;letter-spacing:0}.big .cost i{width:1.6em;height:1.6em}
+#sheet .opt{grid-template-columns:1fr auto;column-gap:12px;align-items:center}#sheet .opt b,#sheet .opt span{grid-column:1}#sheet .opt em.cost{grid-column:2;grid-row:1/3;font-size:18px;font-weight:900;color:#ffe2a0}#sheet .opt em.cost i{width:1.6em;height:1.6em}
+#cmds small.cost{justify-content:center}
+.big:has(.cost){display:inline-flex;align-items:center;justify-content:center;padding-inline:10px;letter-spacing:.04em}.big .cost{line-height:1}
+#sheet .row:has(.cost){grid-template-columns:auto 1fr}#sheet .row:has(.cost) .big{flex:1.6}
+.cost i+i{margin-left:.1em}.cost i{margin-inline:.08em}
+@media(max-width:350px){.big:has(.cost){padding-inline:4px;font-size:17px}.big .cost{margin-left:.25em}}
 #corner{position:fixed;z-index:12;right:calc(var(--sa-r,0px) + 12px);top:calc(var(--sa-t,0px) + 10px);display:none;gap:8px}#gate:not(.off)~#corner,body:has(#pick:not(.off)) #corner{display:flex}body:has(#story:not([hidden])) #corner{display:none}#corner #full2{position:static;display:block}#corner #full2[hidden]{display:none}
