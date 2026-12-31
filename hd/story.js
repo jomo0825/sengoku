@@ -39,7 +39,7 @@ window.makeStory = K => {
   }
   const hush = () => talk.className = '', flash = () => { const f = $('#flash'); f.className = ''; void f.offsetWidth; f.className = 'on'; };
   const open = (can, set) => { on = true; box.style.zIndex = ''; quit = {}; quit.p = new Promise((_, no) => quit.no = () => no('skip')); quit.p.catch(() => {}); skip.hidden = pace.hidden = !can; if (!can) speed(1); film.replaceChildren(); cap_.className = ''; box.hidden = false; box.className = can ? 'film watch' : 'film'; awake.hold(); requestAnimationFrame(sync); fires.load(set); tally.className = mark.className = ask.className = ''; lord(-1); hush(); };
-  async function close() { $('#veil').className = 'on'; await sl(calm ? 0 : 520); box.hidden = true; on = false; awake.free(); film.replaceChildren(); bgs.forEach(b => b.className = 'bg'); setTimeout(() => $('#veil').className = '', 60); }
+  async function close() { $('#veil').className = 'on'; await sl(calm ? 0 : 520); titleRider.off(); box.hidden = true; on = false; awake.free(); film.replaceChildren(); bgs.forEach(b => b.className = 'bg'); setTimeout(() => $('#veil').className = '', 60); }
 
   const pic_ = (c, side, wait) => { const d = css(el('div', 'pic'), { 'background-image': `url(img/lord${c}.webp)` }), v = relief?.lit(c, side, D.color[c], wait); if (v) d.append(v); return d; }, ready = (...a) => relief ? run(Promise.race([Promise.all(a.map(relief.prep)), sl(2500)])) : 0;          // 側滑進場時光從同一側掃過
   // 最後一幕（片名）：等音樂播到 HIT 秒（樂句收完、樂團重擊進來）才結束，最多等 MAX 毫秒；手機越順，這一幕就停越久；進到這一幕時已經過了那一點，就停 LAST 毫秒
@@ -49,7 +49,7 @@ window.makeStory = K => {
     const on_ = { v: true }, p = pos(), hit = p >= 0 && HIT - p > 3.2, wait = (t, ms) => run(Promise.race(hit ? [reach(t, on_), sl(ms)] : [sl(ms)])); let key = false;
     await Promise.race([wait(HIT - FADE / 1000 - .4, (hit ? MAX : LAST) - FADE - 400), tap().then(() => key = true)]); if (key) { on_.v = false; return false; }
     skip.hidden = pace.hidden = true; const fade = [film, mark].map(e => e.animate({ opacity: [1, 0] }, { duration: FADE, easing: 'cubic-bezier(.45,0,.7,1)', fill: 'forwards' }));
-    await run(sl(FADE)); box.style.zIndex = 12; setStage?.(); await wait(HIT, hit ? 900 : 400); on_.v = false; enter?.();          // 全黑一瞬，重擊落下時大名現身
+    await run(sl(FADE)); titleRider.off(); box.style.zIndex = 12; setStage?.(); await wait(HIT, hit ? 900 : 400); on_.v = false; enter?.();          // 全黑一瞬，重擊落下時大名現身
     await box.animate({ opacity: [1, 0] }, { duration: calm ? 1 : 240, easing: 'ease-out', fill: 'forwards' }).finished; box.hidden = true; on = false; awake.free(); film.replaceChildren(); [...fade, ...box.getAnimations()].forEach(a => a.cancel()); box.style.zIndex = ''; return true;
   }
   async function intro(setStage, enter) {
@@ -81,10 +81,10 @@ window.makeStory = K => {
       // 六、年號：人物都介紹完了，時間停在這一年；黑幕上只有四個字，趁這時把第一位大名準備好
       drum(0, 1.2, .6); after(() => { if (on) K.quiet?.('ready'); }, 1300); await cap('永祿三年', 1300, 'mid year'); await run(sl(300));
       // 七、十一雙眼睛
-      ['img/title_rider.webp', 'img/title_banners.webp', `img/title_${innerHeight > innerWidth ? 'tall' : 'wide'}.webp`].forEach(pic); const EYE = LINES.eye, g = el('div', 'shot gaze'), tall = innerHeight > innerWidth, cs = getComputedStyle(box), bar = parseFloat(cs.getPropertyValue('--bar')) / 100 * innerHeight, low = parseFloat(cs.getPropertyValue('--low')) || 0, sw = tall ? innerWidth : innerWidth / 11, sh = tall ? (innerHeight * .966 - 2 * bar - low) / 11 : innerHeight * .8, k = tall ? Math.min(sw / 420, sh / 57) : Math.max(sh / 1000, sw / 330);
+      titleRider.warm(); ['img/title_rider.webp', 'img/title_banners.webp', 'img/title_near_l.webp', 'img/title_near_r.webp', `img/title_${innerHeight > innerWidth ? 'tall' : 'wide'}.webp`].forEach(pic); const EYE = LINES.eye, g = el('div', 'shot gaze'), tall = innerHeight > innerWidth, cs = getComputedStyle(box), bar = parseFloat(cs.getPropertyValue('--bar')) / 100 * innerHeight, low = parseFloat(cs.getPropertyValue('--low')) || 0, sw = tall ? innerWidth : innerWidth / 11, sh = tall ? (innerHeight * .966 - 2 * bar - low) / 11 : innerHeight * .8, k = tall ? Math.min(sw / 420, sh / 57) : Math.max(sh / 1000, sw / 330);
       EYE.forEach(([x, y], c) => g.append(css(el('i'), { '--i': c, '--c': rgb(c), 'background-image': `url(img/lord${c}.webp)`, 'background-size': `${1024 * k}px auto`, 'background-position': `${sw / 2 - x * k}px ${Math.min(0, sh * (tall ? .6 : .42) - y * k)}px` }))); shot(g, 500); for (let i = 0; i < 11; i++) drum(i * .13, .4 + i * .05, 1.1); await run(sl(1900)); await cap('十一位大名，同時望向京都。', 1100); shot(null, 1000); await run(sl(1200));
       // 八、片名
-      { const v = el('div', 'shot castle'); v.append(document.querySelector('#gate .vista').cloneNode(true)); fires.at(v); shot(v, 1600); } await run(sl(2000)); mark.className = 'on logo'; drum(0, 1.2); drum(.5, 1, .9); play('army', { v: .66, t: .1 }); if (await lastShot(setStage, enter)) return;
+      { const v = el('div', 'shot castle'); v.append(document.querySelector('#gate .vista').cloneNode(true)); fires.at(v); shot(v, 700); titleRider.on(v.querySelector('.rider')); } await run(sl(2000)); mark.className = 'on logo'; drum(0, 1.2); drum(.5, 1, .9); play('army', { v: .66, t: .1 }); if (await lastShot(setStage, enter)) return;
     } catch (e) { if (e !== 'skip') throw e; } fire?.stop(.3); await close();
   }
 
