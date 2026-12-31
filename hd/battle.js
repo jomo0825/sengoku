@@ -3,7 +3,7 @@
 window.makeBattle = K => {
   const { app, D, PIXI: { Container, Sprite, Graphics, Text, Assets }, soldierTex, glowTex, slashTex, puffTex, tween, wait, play, drum, pick, setSpeed, rnd, calm } = K, $ = s => document.querySelector(s), rn = n => Math.random() * n | 0;
   const TYPE = ['突擊', '堅守', '奇襲'], BEAT = [2, 0, 1], TACT = ['火計', '伏兵', '鼓舞', '偵察', '動員', '斷糧', '鐵砲', '工兵'], beats = (a, b) => BEAT[a] === b;
-  const DESC = ['燒掉敵軍八分之一', '今日若勝，傷害加倍', '今日我軍攻擊力增半', '看穿敵人今日的牌', '就地動員，補充兵力', '今日敵軍攻擊力減半', '齊射，不受城防影響', '破壞敵城的城防'];
+  const CRY = ['一段擊', '二段擊', '三段擊'], DESC = ['燒掉敵軍八分之一', '今日若勝，傷害加倍', '今日我軍攻擊力增半', '看穿敵人今日的牌', '就地動員，補充兵力', '今日敵軍攻擊力減半', '齊射，不受城防影響', '破壞敵城的城防'];
   const arena = app.stage.addChild(new Container()), back = arena.addChild(new Container()), dirt = arena.addChild(new Container()), field = arena.addChild(new Container()), fx = arena.addChild(new Container()), top = arena.addChild(new Container()); arena.visible = false; field.sortableChildren = true;
   const ui = $('#fight'), hand = $('#hand'), msg = $('#msg'), mid = $('#duel'); let B = null, now = 0, bg, shake = 0;
   const face = (i, cls = '') => { const e = document.createElement('i'); e.className = 'face ' + cls; e.style.setProperty('--i', i); return e; };
@@ -28,14 +28,26 @@ window.makeBattle = K => {
   function floatNum(k, v, good, dy = 0) { if (!v) return; const l = B.side[k].men.filter(m => m.on && !m.down), x = l.length ? l.reduce((a, m) => a + m.x, 0) / l.length : B.cx + (k ? 1 : -1) * B.w * .22, y = (l[0]?.hy ?? B.h * .6) - B.H * 1.05, t = top.addChild(new Text({ text: (good ? '+' : '−') + v, style: { fontFamily: '"Noto Sans TC",Arial,sans-serif', fontWeight: '900', fontSize: 64, fill: good ? '#8df08a' : '#ff5a48', stroke: { color: '#14090a', width: 12, join: 'round' } } })); t.anchor.set(.5); const z = Math.max(.6, Math.min(1, B.w / 1000)); tween(1500, q => { t.position.set(x, y - B.H * dy - 34 * Math.min(1, q * 2)); t.scale.set(z * (q < .12 ? 1.9 - q * 7.5 : 1)); t.alpha = q > .7 ? (1 - q) / .3 : 1; if (q === 1) t.destroy(); }); }
   // 招式發動：金字招式名從己方陣上方斜切進來
   function shout(k, s) { const l = B.side[k].men.filter(m => m.on && !m.down), t = top.addChild(new Text({ text: s, style: { fontFamily: '"Noto Serif TC","Noto Sans TC",serif', fontWeight: '900', fontSize: 84, letterSpacing: 6, fill: '#ffe08a', stroke: { color: '#5a0f0c', width: 16, join: 'round' } } })), z = Math.max(.46, Math.min(.95, B.w / 1150)), d = k ? 1 : -1; t.anchor.set(.5); const half = t.width * z / 2, y = Math.max($(k ? '#foeBar' : '#myBar').getBoundingClientRect().bottom + 42 * z + 4, (l[0]?.hy ?? B.h * .6) - B.H * 2.2), x = Math.max(half + 6, Math.min(B.w - half - 6, B.w * (.5 + d * .31))); t.rotation = -.05; tween(1500, q => { const e = 1 - (1 - Math.min(1, q * 5)) ** 3; t.position.set(x + d * B.w * .22 * (1 - e), y); t.scale.set(z * (1.35 - .35 * e)); t.alpha = q > .72 ? (1 - q) / .28 : e; if (q === 1) t.destroy(); }); }
-  function flare(k) { const q = B.side[k], d = k ? 1 : -1, live = B.side[k].men.filter(m => m.on && !m.down); shout(k, q.cry); if (!/！/.test(q.cry)) return; shake = 14; drum(.12, 1.2, .75); live.forEach(m => spark(m.x, m.y - B.H * .5, { tint: hue(q.c), add: 1, a: .34, z: 1, ms: 700 }));
+  function flare(k) { const q = B.side[k], d = k ? 1 : -1, live = B.side[k].men.filter(m => m.on && !m.down); shout(k, q.cry + (q.up > 1 ? ` ×${q.up}` : '')); if (!/！/.test(q.cry)) return; shake = 14; drum(.12, 1.2, .75); live.forEach(m => spark(m.x, m.y - B.H * .5, { tint: hue(q.c), add: 1, a: .34, z: 1, ms: 700 }));
     if (gift(q).volley) { play('volley', { v: .8, pan: d * .3 }); live.forEach(m => { spark(m.x - d * B.H * .4, m.y - B.H * .5, { tint: 0xffe9a0, add: 1, z: .8, ms: 200 }); spark(m.x - d * B.H * .5, m.y - B.H * .5, { tex: puffTex, tint: 0xd9d4cc, a: .7, z: .4, vx: -d * rnd(30, 90), vy: rnd(-30, 0), ms: 1300, grow: 2 }); }); } }
   const hue = c => D.color[c].reduce((a, v) => a * 256 + v, 0);
   const again = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k); };
   const say = (s, hot) => { again(msg, 'go'); msg.replaceChildren(...String(s).split('*').map((v, i) => i & 1 ? Object.assign(document.createElement('b'), { textContent: v }) : v)); msg.classList.toggle('hot', !!hot); };
   // 名牌下的小字：技巧正在生效，或只差一步
-  const mood = k => { const q = B.side[k], s = gift(q), f = gift(B.side[k ^ 1]); return [s.volley && q.win && `連勝 ${q.win}`, q.run && `${TYPE[s.combo]}連勝 ${q.run}`, s.early && B.day <= EARLY && s.war[0], s.big && q.n > B.side[k ^ 1].n && s.war[0], s.last && q.n < q.n0 / 2 && s.war[0], s.wall && k && '籠城', f.fear && '中計'].filter(Boolean).join('・'); };
-  function hud() { B.side.forEach((q, k) => { const e = $(k ? '#foeBar' : '#myBar'); const st = e.querySelector('strong'), was = +st.textContent, w = Math.min(100, q.n / q.n0 * 100) + '%'; if (q.seen && q.n < was) again(e, 'hit'); q.seen = 1; st.textContent = q.n; e.querySelector('u').style.width = w; e.querySelector('i').style.setProperty('--hp', w); const fact = [['訓練', drill(k)], ...(k ? [['城防', B.cst]] : [])]; e.querySelector('em').replaceChildren(...fact.map(([n, v]) => { const t = document.createElement('span'); t.append(n + ' ', Object.assign(document.createElement('b'), { textContent: v })); return t; })); e.querySelector('small').textContent = [q.mul === 3 && '鼓舞', (q.starve || q.mul === 1) && '斷糧', q.amb && '伏兵', q.spy && '偵察', mood(k), !k && B.join && `盟軍 ${B.join.n} 人${['', '後天', '明天'][B.day] ?? '今天'}到`, k && B.aid && `援軍 ${B.aid.n} 人${['', '後天', '明天'][B.day] ?? '今天'}到`].filter(Boolean).join('・'); }); const dt = `第 ${B.day} 日`; if ($('#day').textContent !== dt) { $('#day').textContent = dt; again($('#day'), 'go'); } $('#wall').textContent = `城防 ${B.cst}`; }
+  // 每項是 [名稱, 效果, 說明]：名牌上寫「名稱 效果」，點「技」看說明
+  const mood = k => {
+    const q = B.side[k], s = gift(q), f = gift(B.side[k ^ 1]), n = s.volley && q.win ? 1 + s.volley * Math.min(3, q.win) : 0, left = EARLY - B.day + 1;
+    return [q.mul === 3 && ['鼓舞', '攻擊 ×1.5', '今天攻擊 ×1.5'], (q.starve || q.mul === 1) && ['斷糧', q.starve && q.mul !== 1 ? '訓練減半' : '攻擊減半', q.starve && q.mul !== 1 ? '城裡沒有米，守軍訓練減半' : '今天攻擊減半'], q.amb && ['伏兵', '勝則 ×2', '今天猜贏，攻擊再 ×2'], q.spy && ['偵察', '看穿敵牌', '今天看得到敵軍要出的牌'],
+      n && [`連勝 ${q.win}`, `再勝 ×${n}`, `明天再猜贏，發動${CRY[Math.min(3, q.win) - 1]}，攻擊 ×${n}；猜輸或平手就從頭算`], q.run && [`${TYPE[s.combo]}連勝 ${q.run}`, '再勝 ×2', `再用${TYPE[s.combo]}猜贏一次，發動${s.war[0]}，攻擊 ×2`],
+      s.early && left > 0 && [s.war[0], `攻擊 ×${s.early}`, `攻擊 ×${s.early}，${left > 1 ? `還有 ${left} 天` : '今天最後一天'}${s.heal ? '；每天補回殺敵數三成的兵' : ''}`], s.big && q.n > B.side[k ^ 1].n && [s.war[0], `攻擊 ×${s.big}`, `兵力比對方多，攻擊 ×${s.big}`], s.last && q.n < q.n0 / 2 && [s.war[0], `攻擊 ×${s.last}`, `兵力不到一半，攻擊 ×${s.last}`],
+      s.wall && k && ['籠城', `城防 ×${s.wall}`, `守城時城防效果 ×${s.wall}`], f.fear && ['中計', `訓練 −${f.fear}`, `中了${D.clans[B.side[k ^ 1].c]}的詭計，訓練 −${f.fear}`]].filter(Boolean);
+  };
+  // 名牌放得下就寫出效果，放不下只留名稱，再放不下就收成「＋n」；全部的說明都在「技」裡
+  const DUE = () => ['', '後天', '明天'][B.day] ?? '今天', coming = k => { const a = k ? B.aid : B.join, n = k ? '援軍' : '盟軍'; return a ? [[n, `${a.n} 人${DUE()}到`, `${a.n} 人從${a.from}趕來，${DUE()}到`]] : []; };
+  const badge = (e, k) => { const m = [...coming(k), ...mood(k)], put = v => { e.textContent = v.join('・'); return e.scrollWidth <= e.clientWidth; }; if (put(m.map(v => v.slice(0, 2).join(' ')))) return; const s = m.map(v => v[0]); for (let n = s.length; n > 0; n--) if (put([...s.slice(0, n - 1), s[n - 1] + (n < s.length ? ` ＋${s.length - n}` : '')])) return; };
+  const explain = async k => { if (!B || ui.classList.contains('act')) return; const q = B.side[k], m = [...coming(k), ...mood(k)]; await K.sheet({ title: `${D.clans[q.c]}${D.lords[q.c]}的戰鬥技巧`, war: q.c, list: m.map(v => [v[0], v[2]]), text: m.length ? '' : '現在沒有正在生效的狀態。', ok: '' }); };
+  [['#myBar', 0], ['#foeBar', 1]].forEach(([q, k]) => $(q).onclick = () => explain(k));
+  function hud() { B.side.forEach((q, k) => { const e = $(k ? '#foeBar' : '#myBar'); const st = e.querySelector('strong'), was = +st.textContent, w = Math.min(100, q.n / q.n0 * 100) + '%'; if (q.seen && q.n < was) again(e, 'hit'); q.seen = 1; st.textContent = q.n; e.querySelector('u').style.width = w; e.querySelector('i').style.setProperty('--hp', w); const fact = [['訓練', drill(k)], ...(k ? [['城防', B.cst]] : [])]; e.querySelector('em').replaceChildren(...fact.map(([n, v]) => { const t = document.createElement('span'); t.append(n + ' ', Object.assign(document.createElement('b'), { textContent: v })); return t; })); badge(e.querySelector('small'), k); }); const dt = `第 ${B.day} 日`; if ($('#day').textContent !== dt) { $('#day').textContent = dt; again($('#day'), 'go'); } $('#wall').textContent = `城防 ${B.cst}`; }
 
   // ---------- 規則 ----------
   const lose = (k, v) => { const q = B.side[k]; q.n = Math.max(0, q.n - v); return v; };
@@ -43,9 +55,10 @@ window.makeBattle = K => {
   // 當天的戰鬥技巧：回傳攻擊倍率，q.cry 是發動時要喊的招式名。猜輸或平手，連勝就從頭算
   function art(k, won, card) {
     const q = B.side[k], s = gift(q), first = B.day <= EARLY; q.win = won ? (q.win ?? 0) + 1 : 0; q.run = won && card === s.combo ? (q.run ?? 0) + 1 : 0; q.cry = ''; let v = 1;
-    if (s.volley && won) { const n = Math.min(3, q.win); v = 1 + s.volley * n; q.cry = ['一段擊', '二段擊', '三段擊！'][n - 1]; }
+    if (s.volley && q.win > 1) { const n = Math.min(3, q.win - 1);          // 第一勝只是平常的勝利，連勝才有段擊
+      v = 1 + s.volley * n; q.cry = CRY[n - 1] + (n > 2 ? '！' : ''); }
     if (q.run >= 2) { v = 2; q.cry = s.war[0] + '！'; } if (s.crit && Math.random() < s.crit) { v = 2; q.cry = s.war[0] + '！'; }
-    if (s.early && first) { v = s.early; if (!s.heal) q.cry = s.war[0] + '！'; } if (s.big && q.n > B.side[k ^ 1].n) v = s.big; if (s.last && q.n < q.n0 / 2) { v = s.last; q.cry = s.war[0] + '！'; } return v;
+    if (s.early && first) { v = s.early; if (!s.heal) q.cry = s.war[0] + '！'; } if (s.big && q.n > B.side[k ^ 1].n) v = s.big; if (s.last && q.n < q.n0 / 2) { v = s.last; q.cry = s.war[0] + '！'; } q.up = v; return v;
   }
   const blow = (k, win, lost, card) => { const q = B.side[k], s = gift(q); let v = Math.floor((q.n >> 3) * (50 + drill(k)) / 100) + rn(3) + (q.n >> 5) + 1; if (win) { v += v >> 1; if (q.amb) v *= 2; } if (lost) { v = Math.floor(v * (s.grit ?? .5)); } const a = art(k, win, card); if (lost && s.grit) q.cry = s.war[0]; return Math.floor((v * q.mul >> 1) * a); };
 

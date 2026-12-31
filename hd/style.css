@@ -389,4 +389,8 @@ button{touch-action:none}
 .vista .nl{background:url(img/title_near_l.webp) 0 0/100% 100%;transform-origin:20% 100%}.vista .nr{background:url(img/title_near_r.webp) 0 0/100% 100%;transform-origin:80% 100%}
 /* 標題還蓋著的時候，底下的地圖和選大名不用畫 */
 #gate:not(.off)~#pick,body:has(>#gate:not(.off))>:is(main,header){visibility:hidden}
+/* 別國的同盟、合戰名牌上的「技」 */
+.mates{display:block;color:#8fdcff;font-weight:900}.mates:empty{display:none}
+.bar{cursor:pointer}.art_{position:absolute;right:3px;bottom:3px;z-index:2;width:28px;height:28px;padding:0;font:900 15px/1 "Noto Serif TC",serif;color:#fff;background:#8f1f18;border:1px solid var(--lite);box-shadow:0 2px 6px #000a}.foe .art_{right:auto;left:3px}#fight.act .art_{opacity:.45}#sheet .now p i{background:#8f1f18}#sheet .now p+p i{background:#6a4a12}
+@media(max-width:700px),(max-height:479px) and (orientation:landscape){.art_{width:22px;height:22px;font-size:13px}}
 #corner{position:fixed;z-index:12;right:calc(var(--sa-r,0px) + 12px);top:calc(var(--sa-t,0px) + 10px);display:none;gap:8px}#gate:not(.off)~#corner,body:has(#pick:not(.off)) #corner{display:flex}body:has(#story:not([hidden])) #corner{display:none}#corner #full2{position:static;display:block}#corner #full2[hidden]{display:none}
