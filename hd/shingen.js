@@ -442,7 +442,7 @@ window.Shingen = class Shingen extends Container {
   destroy(options) {
     const own = this._own; this._own = []; this.pose.parts.length = this.pose.gone.length = 0;
     super.destroy(typeof options === 'object' ? { ...options, children: true } : { children: true });
-    for (const o of own) o.destroy();
+    for (const o of own) o.destroy(o instanceof MeshGeometry);      // true: a geometry takes its buffers along
   }
 }
 

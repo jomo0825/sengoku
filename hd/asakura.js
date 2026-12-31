@@ -332,7 +332,7 @@ window.Asakura = class Asakura extends Container {
   destroy(options) {
     const own = this._own; this._own = [];
     super.destroy(typeof options === 'object' ? { ...options, children: true } : { children: true });
-    for (const o of own) o.destroy();
+    for (const o of own) o.destroy(o instanceof MeshGeometry);      // true: a geometry takes its buffers along
   }
 }
 
