@@ -5,7 +5,7 @@ window.makeStory = K => {
   const pace = $('#pace') ?? document.createElement('button'), waits = new Set; let sp = 1, base = performance.now(), past = 0; const clock = () => past + (performance.now() - base) * sp;
   const sl = ms => new Promise(r => { const w = { end: clock() + ms, go() { clearTimeout(w.id); w.id = setTimeout(() => { waits.delete(w); r(); }, Math.max(0, w.end - clock()) / sp); } }; waits.add(w); w.go(); }), after = (f, ms) => sl(ms).then(f), drum = (t, ...a) => K.drum(t / sp, ...a);
   const speed = v => { past = clock(); base = performance.now(); sp = v; waits.forEach(w => w.go()); pace.textContent = v + ' 倍速'; pace.setAttribute('aria-label', `播放速度 ${v} 倍，按一下切換`); }, sync = () => { if (!on) return; for (const a of box.getAnimations({ subtree: true })) if (a.playbackRate !== sp) a.playbackRate = sp; requestAnimationFrame(sync); };
-  const relief = makeRelief(calm, clock), fires = makeFire(calm, clock), awake = makeAwake(); let on = false, tapped = null, quit = null, flip = 0;
+  const relief = makeRelief(calm, clock), fires = makeFire(calm, clock), awake = makeAwake(); const byobu = makeByobu(calm, clock), stand = $('#sLive'), honor = $('#honor'); let actor = null, on = false, tapped = null, quit = null, flip = 0;
   const el = (t, cls = '', o = {}) => Object.assign(document.createElement(t), { className: cls }, o), css = (e, v) => { for (const k in v) e.style.setProperty(k, v[k]); return e; }, rgb = c => `rgb(${D.color[c]})`, full = c => D.clans[c] + D.lords[c];
   const home = c => D.own.reduce((b, v, p) => v === c && (b < 0 || D.sol[p] * (D.cst[p] + 50) > D.sol[b] * (D.cst[b] + 50)) ? p : b, -1), at = p => ({ '--x': `${D.x[p] / 15.36}%`, '--y': `${D.y[p] / 8.64}%` });
   const tap = () => new Promise(r => tapped = r), run = p => Promise.race([p, quit.p]);          // 按「跳過」時 quit 會中斷目前這一句
@@ -17,7 +17,8 @@ window.makeStory = K => {
   // ---------- 鏡頭與字幕 ----------
   const shot = (node, fade = 1400) => { const old = [...film.children]; if (node) { node.style.setProperty('--fade', fade + 'ms'); film.append(node); void node.offsetWidth; node.classList.add('on'); } old.forEach(v => { v.classList.add('gone'); if (!node) { v.style.setProperty('--fade', fade + 'ms'); v.classList.remove('on'); } after(() => v.remove(), fade + 60); }); return node; };          // 新鏡頭溶進來；null = 淡出成黑
   async function cap(text, hold = 0, cls = '') {                          // 字幕：一個字一個字從霧裡浮出來，點一下就換下一句
-    cap_.className = cls; cap_.replaceChildren(...text.match(/.[，。？！]*/gu).map((v, i) => css(el('span', '', { textContent: v }), { '--i': i }))); cap_.setAttribute('aria-label', text); void cap_.offsetWidth; cap_.classList.add('on'); await run(Promise.race([sl(1500 + text.length * 150 + hold), tap()])); tapped = null; cap_.classList.add('out'); await run(sl(480)); cap_.className = '';
+    cap_.className = cls; { let i = 0; const ch = t => t.match(/.[，。？！]*/gu).map(v => css(el('span', '', { textContent: v }), { '--i': i++ })); cap_.replaceChildren(...(cls ? ch(text) : text.match(/[^，。？！]+[，。？！]*/gu).map(t => { const b = el('b'); b.append(...ch(t)); return b; }))); }          // 一句一塊：窄螢幕只在標點後面換行
+    cap_.setAttribute('aria-label', text); void cap_.offsetWidth; cap_.classList.add('on'); await run(Promise.race([sl(1500 + text.length * 150 + hold), tap()])); tapped = null; cap_.classList.add('out'); await run(sl(480)); cap_.className = '';
   }
   // 天下之卷：一幅攤開的畫卷，整張地圖都在畫面裡
   const scroll = () => { const s = el('div', 'shot scroll'), r = el('div', 'roll'), p = el('div', 'paper'), m = el('div', 'map base'); p.append(m); r.append(p, el('i', 'rod l'), el('i', 'rod r')); s.append(r, el('p', 'name')); s.paper = p; return s; };
@@ -32,7 +33,7 @@ window.makeStory = K => {
 
   // ---------- 對話（結局用） ----------
   const scene = (src, cls = '') => { const a = bgs[flip ^= 1], b = bgs[flip ^ 1]; a.className = 'bg'; void a.offsetWidth; a.style.backgroundImage = src ? `url(img/${src}.webp)` : 'none'; a.className = `bg on ${cls}`; b.className = b.className.replace(' on', ''); };
-  const lord = (c, cls = '') => { man.className = ''; if (c < 0) return; man.src = `img/lord${c}.webp`; man.alt = full(c); box.style.setProperty('--c', rgb(c)); void man.offsetWidth; man.className = 'on ' + cls; };
+  const lord = (c, cls = '') => { man.className = ''; stand.className = ''; if (c < 0) return; if (actor?.c === c) { box.style.setProperty('--c', rgb(c)); void stand.offsetWidth; stand.className = 'on ' + cls; return; } man.src = `img/lord${c}.webp`; man.alt = full(c); box.style.setProperty('--c', rgb(c)); void man.offsetWidth; man.className = 'on ' + cls; };
   async function say(name, text, hold = 0) {                              // hold > 0：自動往下；0：等玩家點
     talk.className = 'on' + (name ? '' : ' plain'); who.textContent = name || ''; words.textContent = ''; let fast = false; tap().then(() => fast = true);
     for (const v of text) { words.textContent += v; if (!fast) await run(sl('，。？！；：…'.includes(v) ? 230 : 62)); } tapped = null; talk.classList.add('done'); await run(hold ? Promise.race([sl(fast ? hold / 3 : hold), tap()]) : tap()); talk.classList.remove('done');
@@ -65,13 +66,13 @@ window.makeStory = K => {
       const paint = (async () => { for (const [c, p, t] of parts) { if (!s.isConnected) return; t.classList.add('in'); land.clan(c, p, 850); drum(0, .62, 1 + (c % 4) * .05); name.className = 'name'; void name.offsetWidth; name.textContent = full(c); css(name, { '--c': rgb(c) }); name.className = 'name on'; await sl(900); } done = true; })();
       for (const t of half(L[2])) await cap(t, 1300); if (!done) await run(paint); name.className = 'name'; s.classList.add('glow'); relief?.prep(1); relief?.prep(2); await run(sl(1200));
       // 四、有交集的兩家同框，用史實介紹：敵對的隔著刀光，結盟的並肩
-      const duo = async (a, b, epi, place, when, lines, foe = true, next = []) => {
+      const duo = async (a, b, epi, place, when, lines, foe = true, next = [], hold = 900) => {
         const side = (c, k, t) => { const h = css(el('div', 'half ' + k), { '--c': rgb(c) }), p = el('p', 'who_ ' + k); p.append(el('small', '', { textContent: t }), el('strong', '', { textContent: full(c) })); h.append(pic_(c, k === 'a' ? -1 : 1, k === 'a' ? 60 : 260)); return [h, p]; }; await ready(a, b);
         const v = el('div', 'shot versus ' + (foe ? 'foe' : 'ally')), n = el('p', 'place'); n.append(el('small', '', { textContent: when }), el('strong', '', { textContent: place })); const [ha, na] = side(a, 'a', epi[0]), [hb, nb] = side(b, 'b', epi[1]); v.append(ha, hb, el('i', 'blade'), n, na, nb);          // 人名疊在最上層，不跟著斜切的畫面一起被裁掉
        
-        shot(v, 900); after(() => next.forEach(c => relief?.prep(c)), 3800); const okehazama = place === '桶狹間'; if (okehazama) play('duel_in', { v: .95, t: .02 }); else if (foe) { drum(.5, 1, .8); drum(1.1, .9, .8); } else play('shamisen', { v: .95, t: .35 / sp }); await run(sl(2100)); v.classList.add('cut'); relief?.hit(foe ? 1 : .45); if (okehazama) { flash(); play('duel_hit', { v: 1 }); } else if (foe) { flash(); play('clash1', { v: .9 }); play('charge', { v: .45 }); drum(0, 1.2, .7); } else drum(0, .7, 1.2); await run(sl(1300)); for (const t of lines) await cap(t, 900);
+        shot(v, 900); after(() => next.forEach(c => relief?.prep(c)), 3800); const okehazama = place === '桶狹間'; if (okehazama) play('duel_in', { v: .95, t: .02 }); else if (foe) { drum(.5, 1, .8); drum(1.1, .9, .8); } else play('shamisen', { v: .95, t: .35 / sp }); await run(sl(2100)); v.classList.add('cut'); relief?.hit(foe ? 1 : .45); if (okehazama) { flash(); play('duel_hit', { v: 1 }); } else if (foe) { flash(); play('clash1', { v: .9 }); play('charge', { v: .45 }); drum(0, 1.2, .7); } else drum(0, .7, 1.2); await run(sl(1300)); for (const t of lines) await cap(t, hold);
       };
-      await duo(1, 2, ['甲斐之虎', '越後之龍'], '川中島', '宿敵', ['川中島三度對陣，兩雄勝負未分。'], true, [5, 8]);
+      await duo(1, 2, ['甲斐之虎', '越後之龍'], '川中島', '宿敵', ['川中島已三度對陣，兩雄勝負未分。'], true, [5, 8], 750);
       await duo(5, 8, ['越前名門', '近江新主'], '同盟', '盟友', ['朝倉與淺井，兩家世代盟好。'], false, [4, 0]);
       await duo(4, 0, ['東海霸主', '尾張風雲'], '桶狹間', '決戰', ['今川大軍西進，織田領兵迎擊。', half(L[3])[1]], true, [3, 6]);
       // 五、其餘各據一方的，一人一鏡
@@ -88,23 +89,103 @@ window.makeStory = K => {
     } catch (e) { if (e !== 'skip') throw e; } fire?.stop(.3); await close();
   }
 
-  async function finale({ me, from = home(me), year, wars, kills }) {
-    open(false); const n = D.clans[me], [rank, speak, yes, no, endYes, endNo] = LINES.lords[me], S4 = ['spring', 'summer', 'autumn', 'winter']; bgm.play('spring');
-    // 畫卷上，最後一塊土地染成自家顏色
-    const s = scroll(); s.classList.add('won'); const land = inks(s); shot(s, 900); play('victory', { v: .9 }); await sl(2300); land.all(from, 2600, rgb(me)); drum(0, 1); drum(.4, .9); await say('', `最後一面敵旗倒下。${year}年，十六國盡歸${n}。`);
+  // ---------- 統一天下：征途回放 → 上洛 → 御所 → 抉擇 → 史實的遺憾 → 金屏風 ----------
+  const arm = () => { quit = {}; quit.p = new Promise((_, no) => quit.no = () => no('skip')); quit.p.catch(() => {}); tapped = null; }, part = async (f, tidy) => { arm(); skip.hidden = false; try { await f(); return true; } catch (e) { if (e !== 'skip') throw e; return false; } finally { skip.hidden = true; cap_.className = ''; tidy?.(); arm(); } };          // 一段可以跳過的戲：按「跳過」就直接到下一段
+  const call = async c => { if (actor?.c === c) return actor; drop(); const a = await Promise.race([K.lend?.(c), sl(9000)]).catch(() => null); if (!a) return null; if (!on) { a.give(); return null; } const g = stand.getContext('2d'); a.echo(d => { if (!stand.className) return; if (stand.width !== d.width || stand.height !== d.height) { stand.width = d.width; stand.height = d.height; } g.globalCompositeOperation = 'copy'; g.drawImage(d, 0, 0); }); return actor = Object.assign(a, { c }); }, drop = () => { const a = actor; actor = null; stand.className = ''; a?.give(); };
+  const SEASONS = ['春', '夏', '秋', '冬'], when = t => `${1560 + (t >> 2)} 年${SEASONS[t & 3]}`;
+  // 一張全國地圖：每一國染成現在主人的顏色，和遊戲裡的地圖同一種染法
+  const atlas = async s => {
+    const mk = () => Object.assign(document.createElement('canvas'), { width: 1536, height: 864 }), cv = mk(), g = cv.getContext('2d'), base = mk(), b = base.getContext('2d'); for (const f of ['sea', 'land_spring']) { const i = await pic(`img/${f}.webp`); if (i.naturalWidth) b.drawImage(i, 0, 0, 1536, 864); } cv.className = 'dye'; g.drawImage(base, 0, 0); s.paper.append(cv);
+    const tile = (p, c) => { const [m, x, y] = K.tiles[p], t = Object.assign(document.createElement('canvas'), { width: m.width, height: m.height }), h = t.getContext('2d'); h.drawImage(m, 0, 0); h.globalCompositeOperation = 'source-in'; h.drawImage(base, -x, -y); h.globalAlpha = .62; h.globalCompositeOperation = 'multiply'; h.fillStyle = `rgb(${D.color[c].map(v => v + (255 - v) * .12 | 0)})`; h.fillRect(0, 0, t.width, t.height); h.globalAlpha = 1; h.globalCompositeOperation = 'destination-in'; h.drawImage(m, 0, 0); return [t, x, y]; };
+    const flags = D.names.map((_, p) => { const f = css(el('i', 'crest_'), at(p)); s.paper.append(f); return f; }), flag = (p, c) => css(flags[p], { '--c': rgb(c), '--k': c, '--ink': [0, 2, 9].includes(c) ? '#1c1424' : '#fff' }), tall = innerWidth / innerHeight < .8, look = p => { if (!tall) return; const r = s.paper.parentNode; if (p === null) { r.style.width = ''; r.style.translate = ''; return; } const w = 1.9; r.style.width = `${w * 100}vw`; r.style.translate = `${Math.max(-(w - 1) / 2, Math.min((w - 1) / 2, (.5 - D.x[p] / 1536) * w)) * 100}vw 0`; };
+    return { look, paint(p, c, ms = 0) { const [t, x, y] = tile(p, c); flag(p, c); return new Promise(done => { const t0 = clock(), R = Math.hypot(t.width, t.height); (function f() { const k = ms && !calm ? Math.min(1, (clock() - t0) / ms) : 1; g.save(); if (k < 1) { g.beginPath(); g.arc(D.x[p], D.y[p], 12 + R * (1 - (1 - k) ** 2), 0, 7); g.clip(); } g.drawImage(t, x, y); g.restore(); if (k < 1 && cv.isConnected) requestAnimationFrame(f); else done(); })(); }); },
+      burst(p, c, big) { const b = css(el('i', 'burst' + (big ? ' big' : '')), { ...at(p), '--c': rgb(c) }); s.paper.append(b); after(() => b.remove(), 1400); } };
+  };
+  async function campaign({ me, from, year, season = 0, log }) {          // 征途回放：照玩家這一局真正的順序，一國一國打下來
+    const s = scroll(); s.classList.add('won', 'war'); const map = await atlas(s), n = D.clans[me], ev = log?.ev ?? [], base = log?.base ?? D.own.map((v, p) => p === from ? v : me), year_ = el('p', 'years'), note = el('p', 'feat'); s.append(year_, note);
+    map.look(from); base.forEach((c, p) => map.paint(p, c)); year_.textContent = when(log?.from ?? 0); shot(s, 900); play('victory', { v: .8 }); await run(sl(2500)); await cap(ev.length ? '一卷地圖，記下了每一步。' : `${n}之名，傳遍十六國。`, 300);
+    const own = [...base], alive = new Set(own), mine = ev.filter(e => e[2] === me).length, slot = Math.min(1100, Math.max(130, 15000 / (mine * 2.2 + ev.length - mine + 1))); let prev = log?.from ?? 0;
+    for (const [i, [t, p, c]] of ev.entries()) {
+      const old = own[p], hero = c === me, end = i === ev.length - 1; own[p] = c; if (t !== prev) { year_.textContent = when(t); prev = t; }
+      map.paint(p, c, hero ? 620 : 380); const dead = alive.has(old) && !own.includes(old); if (dead) alive.delete(old);
+      if (hero || dead) { note.className = 'feat'; void note.offsetWidth; note.textContent = dead ? `${hero ? `攻下${D.names[p]}，` : ''}${D.clans[old]}滅亡` : `攻下${D.names[p]}`; note.className = 'feat on' + (dead ? ' fell' : ''); }
+      if (hero || dead) map.look(p); if (hero) { map.burst(p, c, dead || end); drum(0, dead || end ? 1.2 : .7, dead ? .7 : 1 + (i % 4) * .04); if (dead) play('clash' + i % 8, { v: .35 }); } else if (dead) drum(0, .5, .8);
+      await run(sl(slot * (end ? 1.6 : hero ? dead ? 2.6 : 1.9 : .9)));
+    }
+    for (let p = 0; p < 16; p++) if (own[p] !== me) map.paint(p, me, 900);
+    map.look(null); await run(sl(500)); year_.textContent = `${year} 年${SEASONS[season]}`; note.className = 'feat'; s.classList.add('glow'); for (let p = 0; p < 16; p++) after(() => map.burst(p, me), Math.hypot(D.x[p] - D.x[from], D.y[p] - D.y[from]) * 1.1); play('army', { v: .6, t: .1 }); drum(0, 1.3, .7); drum(.45, 1, .8); await run(sl(900)); await cap(`最後一面敵旗倒下，十六國盡歸${n}。`, 500);
     // 上洛：一筆朱線走到京都
-    hush(); const to = 13, a = from === to ? 11 : from, [x1, y1, x2, y2] = [D.x[a], D.y[a], D.x[to], D.y[to]], mx = (x1 + x2) / 2, my = Math.min(y1, y2) - 60; s.paper.insertAdjacentHTML('beforeend', `<svg class="way" viewBox="0 0 1536 864"><path pathLength="1" d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}"/><circle cx="${x2}" cy="${y2}" r="26"/></svg><i class="flag" style="--c:${rgb(me)};--k:${me};--ink:${[0, 2, 9].includes(me) ? '#1c1424' : '#fff'}"></i>`);
-    const fl = s.paper.querySelector('.flag'), feet = play('march', { v: .7, loop: true }), T = 5200, t0 = performance.now(); (function go() { const t = calm ? 1 : Math.min(1, (performance.now() - t0) / T), q = t * t * (3 - 2 * t), b = (p, m, z) => (1 - q) ** 2 * p + 2 * q * (1 - q) * m + q * q * z; css(fl, { left: `${b(x1, mx, x2) / 15.36}%`, top: `${b(y1, my, y2) / 8.64}%` }); s.querySelector('path').style.strokeDashoffset = 1 - q; if (t < 1 && s.isConnected) requestAnimationFrame(go); else s.classList.add('there'); })(); await say('', `${n}大軍，堂堂上洛。`); feet.stop(.6);
-    hush(); shot(null, 1200); bgm.play('winter'); scene('bg_court', 'slow'); await sl(1700); await say('公卿', `聖上在此。${full(me)}，近前聽旨。`);
-    hush(); scene('bg_court', 'dim still'); lord(me, 'side'); await sl(900); await say(full(me), speak);
-    hush(); lord(-1); bgm.play(null, 1.5); scene('bg_court', 'throne'); await sl(2600); await say('天皇', '亂世得平，皆卿之功。卿欲何求？', 1);
-    const pick = await new Promise(r => { ask.replaceChildren(...[[`受封${rank}`, 1], ['辭而不受', 0]].map(([t, v]) => el('button', 'big', { textContent: t, onclick: () => r(v) }))); ask.className = 'on'; }); ask.className = ''; hush();
-    if (pick) { bgm.play('title'); scene('bg_stage', 'slow'); lord(me, 'side'); play('victory', { v: .8 }); flash(); await sl(900); await say(full(me), yes); await say('', endYes); }
-    else { bgm.play('autumn'); scene('bg_battle', 'dusk'); lord(me, 'side'); await sl(900); await say(full(me), no); lord(-1); await say('', endNo); }
-    // 四季流轉與戰績
-    hush(); lord(-1); scene(null); const z = scroll(); z.classList.add('won', 'tally'); const sea = S4.map(k => { const m = css(el('div', 'map season'), { 'background-image': `url(img/land_${k}.webp),url(img/${k === 'spring' ? 'sea' : 'sea_' + k}.webp)` }); z.paper.append(m); return m; }); { const c = inks(z); c.classList.add('soft'); c.all(from, 0, rgb(me)); } shot(z, 1200); bgm.play('spring'); tally.replaceChildren(); tally.className = 'on'; await sl(1600);
-    const rows = [['平定歲月', `${year - 1559} 年`], ['親歷合戰', `${wars} 場`], ['滅亡大名', `${kills} 家`], ['朝廷官位', pick ? rank : '辭而不受']]; for (let i = 0; i < 4; i++) { sea[i].classList.add('in'); play('turn_' + S4[i], { v: .8 }); const d = el('div'); d.append(el('span', '', { textContent: rows[i][0] }), el('strong', '', { textContent: rows[i][1] })); tally.append(d); await Promise.race([sl(2300), tap()]); }
-    await tap(); tally.className = ''; bgm.play(null, .4); shot(null, 900); scene('bg_battle', 'dim still'); await sl(900); mark.replaceChildren(...['天下', '統一'].map(t => el('span', '', { textContent: t })), el('em', '', { textContent: full(me) })); mark.className = 'on stamp'; drum(.1, 1.3, .8); setTimeout(flash, 110); play('volley', { v: .35, t: .12 }); await sl(900); bgm.play('title'); play('victory', { v: 1 }); await sl(900); await tap(); mark.className = ''; await close(); mark.replaceChildren(Object.assign(new Image(), { src: 'img/logo.png', alt: '天下之卷' }), el('i', 'duo_ a'), el('i', 'duo_ b'));
+    const to = 13, a = from === to ? 11 : from, [x1, y1, x2, y2] = [D.x[a], D.y[a], D.x[to], D.y[to]], mx = (x1 + x2) / 2, my = Math.min(y1, y2) - 60; s.paper.insertAdjacentHTML('beforeend', `<svg class="way" viewBox="0 0 1536 864"><path pathLength="1" d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}"/><circle cx="${x2}" cy="${y2}" r="26"/></svg><i class="flag" style="--c:${rgb(me)};--k:${me};--ink:${[0, 2, 9].includes(me) ? '#1c1424' : '#fff'}"></i>`);
+    const fl = s.paper.querySelector('.flag'), feet = play('march', { v: .7, loop: true }), T = 4600, t0 = clock(); (function go() { const t = calm ? 1 : Math.min(1, (clock() - t0) / T), q = t * t * (3 - 2 * t), b = (p, m, z) => (1 - q) ** 2 * p + 2 * q * (1 - q) * m + q * q * z; css(fl, { left: `${b(x1, mx, x2) / 15.36}%`, top: `${b(y1, my, y2) / 8.64}%` }); s.querySelector('path').style.strokeDashoffset = 1 - q; if (t < 1 && s.isConnected) requestAnimationFrame(go); else s.classList.add('there'); })();
+    try { await cap(`${n}大軍，堂堂上洛。`, 2600); } finally { feet.stop(.6); }
+  }
+
+  // ---------- 金屏風 ----------
+  const stand_ = cv => Object.assign(new Image(), { src: cv.toDataURL() });          // 開不了 3D 屏風時：平面的畫前面放一張定格
+  const FAR = () => { const t = innerWidth / innerHeight; return t < .8 ? { eye: [.16, 1.25, 8.9], at: [.16, .50, 0], manX: -.62, manH: 1.42 } : { eye: [.86, 1.16, t < 1.5 ? 6.2 : 5.05], at: [.86, .76, 0], manX: -.98, manH: 1.30 }; };
+  const spotAt = ([u, v, h]) => { const t = innerWidth / innerHeight, d = h / .64 * (t < .8 ? 1.45 : 1), z = Math.min(t < .8 ? 3.4 : 2.9, Math.max(1.15, d)), half = z * .32, y = Math.min(byobu.H - half * .82, Math.max(half * .72, (1 - v) * byobu.H)); return { x: (u - .5) * 2 * byobu.HALF, y, z }; };
+  async function hall({ me, pick, year, wars, kills, season = 0, replay = false }) {
+    const E = ENDING.lords[me], host = el('div', 'shot hall'), B = byobu, src = `img/end/${me}_${pick}.webp`, far = FAR(), tall = innerWidth / innerHeight < .8, side_ = tall ? ENDING.seat[`${me}_${pick}`]?.[2] : null, S = ENDING.spot?.[`${me}_${pick}`] ?? [[.8, .5, 1.1], [.5, .5, 1.1], [.2, .5, 1.1]]; tally.className = honor.className = ''; lord(-1); hush(); if (side_ != null) far.eye[0] = far.at[0] = side_;
+    const got = call(me), ok = await Promise.race([B.art(src).then(() => B.on(host)), sl(20000)]).catch(e => (console.warn('屏風', e), false)); if (!ok) { host.classList.add('flat'); host.style.setProperty('--art', `url(${new URL(src, document.baseURI)})`); }
+    got.then(async a => { if (!host.isConnected && !on) return; const v = a?.cv ?? await pic(`img/end/lord${me}.webp`); if (ok) B.body(v); else host.append(a?.cv ? stand_(a.cv) : v); }); B.set({ dark: 0, body: 0, house: .1, show: 0, man: 0, amt: 0, warm: 0, sweep: 2.4, ev: 1, seed: me * 3.7 + pick, haze: 1, sort: B.SORT[E.bit[pick]], hue: ENDING.hue[me % 2], tint: E.tint, manX: ENDING.seat[`${me}_${pick}`]?.[tall ? 1 : 0] ?? far.manX, manH: far.manH, eye: [0, .98, tall ? 7.4 : 5.2], at: [0, .84, 0], fov: .62 });
+    shot(host, 500); let hum;
+    await part(async () => {
+      // 先是一座空白的金屏風：燭火點起來，金箔一張一張醒過來
+      bgm.cue(...(pick ? ['title', 37] : ['autumn', 4]), 1.4); play('fire', { v: .0 }); B.to('dark', 1, 1600); B.to('body', 1, 2600); B.to('house', .5, 3800); after(() => B.to('body', .66, 2600), 3600); B.to('eye', [0, .95, tall ? 5.6 : 3.9], 9000, B.out); await run(sl(1700)); await cap(ENDING.turn, 400);
+      // 畫從金箔底下浮出來，鏡頭貼上去，一扇一扇地看
+      B.to('show', 1, 5200, t => t); play('turn_' + ['autumn', 'spring'][pick], { v: .55 }); await run(sl(900)); const L = E[pick ? 'yes' : 'no'];
+      for (const [i, t] of L.entries()) { const p = spotAt(S[i]), dir = i & 1 ? -1 : 1, go = i ? 2000 : 2600; B.to('eye', [p.x + .10 * dir, p.y, p.z + .10], go, B.inOut); B.to('at', [p.x + .05 * dir, p.y - .01, 0], go, B.inOut); if (i === 1) B.to('amt', .55, 4000); after(() => { B.to('eye', [p.x - .16 * dir, p.y, p.z - .10], 7600, x => x); B.to('at', [p.x - .10 * dir, p.y - .01, 0], 7600, x => x); }, go); await run(sl(go * .5)); await cap(t, 200); }
+      // 等樂句走到重音，再一口氣拉開
+      const hit = pick ? 69 : 39, k = pick ? 'title' : 'autumn', w = hit - bgm.at(k); if (bgm.at(k) > 0 && w > 0 && w < 3) await run(sl(w * 1000));
+    });
+    // 大名坐在自己的天下前面
+    const a = actor ?? await Promise.race([got, sl(2500)]); B.set({ dark: 1 }); B.to('house', .72, 2600); B.to('show', 1, 500); B.to('amt', 1, 2600); B.to('body', 1, 2400); if (tall) { const z = 1.98 / (.3205 * innerWidth / innerHeight); B.to('eye', [0, 1.3, z], 2400, B.inOut); B.to('at', [0, .7, 0], 2400, B.inOut); after(() => { if (!host.isConnected) return; B.to('eye', far.eye, 2600, B.inOut); B.to('at', far.at, 2600, B.inOut); }, calm ? 0 : 3600); } else { B.to('eye', far.eye, 3600, B.inOut); B.to('at', far.at, 3600, B.inOut); } drum(0, 1.3, .6); drum(.5, .9, .8); play('victory', { v: .75, t: .3 }); await sl(calm ? 0 : tall ? 3300 : 1300); B.to('man', 1, 1100); B.to('warm', .85, 1800); B.to('sweep', -2.6, 6000, x => x); await sl(calm ? 0 : 2300); if (E.act[pick]) a?.play(E.act[pick]);
+    const i = me * 2 + pick, N = year - 1559, rank = LINES.lords[me][0]; honor.replaceChildren(css(el('i', 'art', { ariaLabel: E.name[pick] }), { '--i': i }), el('p', '', { textContent: full(me) }), css(el('i', 'seal_'), { '--k': me })); honor.className = 'on'; drum(.1, 1.3, .7); play('volley', { v: .22, t: .12 }); await sl(calm ? 0 : 1500);
+    const rows = [['平定天下', `${N} 年・${ENDING.grade(N)}`], ['親歷合戰', `${wars} 場`], ['滅亡大名', `${kills} 家`], ['朝廷官位', pick ? rank : '辭而不受']], list = el('div', 'deeds'); rows.forEach(([t, v], k) => { const d = css(el('div'), { 'animation-delay': `${k * .22}s` }); d.append(el('span', '', { textContent: t }), el('strong', '', { textContent: v })); list.append(d); if (!calm) drum(k * .22, .35, 1.1); });
+    if (!replay) ENDING.keep(me, pick, { year, wars, kills, season }), ENDING.hold(null); const pair = ENDING.has(me, 0) + ENDING.has(me, 1), other = pair < 2 ? `另一隻「${E.name[1 - pick]}」仍是空白的金箔` : `一雙湊齊，${D.clans[me]}的故事完整了`, p = el('p', 'pair'); p.append(el('b', '', { textContent: `${D.clans[me]}屏風　${pick ? '右隻' : '左隻'}` }), el('span', '', { textContent: other }));
+    const btn = (t, c) => el('button', c, { textContent: t }), ok_ = btn(replay ? '闔上屏風' : '收入屏風之間', 'big'), card = btn('存成紀念圖', 'chip'), foot = el('div', 'foot'); foot.append(ok_, ...(ok ? [card] : [])); if (replay) { const t = btn('此畫來由', 'tale_'); t.onclick = () => origin(me, pick, t); p.append(t); } tally.replaceChildren(list, p, foot); tally.className = 'on hall_'; honor.className = 'on up'; card.onclick = () => poster({ me, pick, rows, far, B, card });
+    await new Promise(r => ok_.onclick = r); tally.className = ''; honor.className = ''; B.to('dark', 0, 900); await sl(calm ? 0 : 950); B.off(); drop();
+  }
+  // 此畫來由：想看的人自己點
+  function origin(me, pick, back) {
+    const [name, from, text] = ENDING.tale[`${me}_${pick}`], v = el('div', 'origin'), d = el('div', 'srcnote'), x = el('button', 'chip', { textContent: '關閉' }), shut = e => { e?.stopPropagation(); v.remove(); removeEventListener('keydown', key, true); back.focus({ preventScroll: true }); }, key = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); shut(); } };
+    Object.assign(d, { role: 'dialog', ariaModal: 'true', ariaLabel: '此畫來由' }); d.append(el('h3', '', { textContent: name }), el('small', '', { textContent: from }), el('p', '', { textContent: text }), el('small', '', { textContent: '遊戲新繪的屏風，由 AI 作畫、再經修整題字，不是古畫。' }), x); v.append(d); d.onclick = e => e.stopPropagation(); v.onclick = x.onclick = shut; addEventListener('keydown', key, true); box.append(v); x.focus({ preventScroll: true });
+  }
+  // 紀念圖：當場重畫一張 1080×1350，不是截螢幕
+  async function poster({ me, pick, rows, far, B, card }) {
+    const W = 1080, H = 1350, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d'), E = ENDING.lords[me], word = card.textContent; card.disabled = true; card.textContent = '繪製中…';
+    try {
+      const [art, mon] = await Promise.all([pic('img/end/honor.webp'), pic('img/crests.png'), document.fonts?.load('900 40px "Noto Serif TC"', full(me)).catch(() => 0)]); B.snap(W, H, { eye: [0, 1.12, 7.3], at: [0, .62, 0], manX: (ENDING.seat[`${me}_${pick}`]?.[1] ?? -.86), manH: 1.36, warm: .8, man: 1, dark: 1 }, v => g.drawImage(v, 0, 0, W, H));
+      const q = g.createLinearGradient(0, H * .70, 0, H); q.addColorStop(0, '#0a060400'); q.addColorStop(.5, '#0a0604d0'); q.addColorStop(1, '#0a0604'); g.fillStyle = q; g.fillRect(0, H * .7, W, H * .3);
+      const t = Object.assign(document.createElement('canvas'), { width: 230, height: 800 }), h = t.getContext('2d'); h.drawImage(art, (me * 2 + pick) * 230, 0, 230, 800, 0, 0, 230, 800); h.globalCompositeOperation = 'source-in'; const w = h.createLinearGradient(0, 0, 230, 800); [['#fff3c8', 0], ['#f0c050', .45], ['#b9781e', 1]].forEach(([k, o]) => w.addColorStop(o, k)); h.fillStyle = w; h.fillRect(0, 0, 230, 800); g.shadowColor = '#000'; g.shadowBlur = 22;
+      for (let k = 0; k < 4; k++) g.drawImage(t, 0, k * 200, 230, 200, W / 2 - 360 + k * 180, 44, 180, 157); g.textAlign = 'center'; g.fillStyle = '#fff6e0'; g.font = '900 58px "Noto Serif TC",serif'; g.fillText(full(me), W / 2, H - 196); g.font = '700 31px "Noto Serif TC",serif'; g.fillStyle = '#ecd9a8'; g.fillText(rows.slice(0, 3).map(r => r.join(' ')).join('　'), W / 2, H - 132); g.font = '700 25px "Noto Serif TC",serif'; g.fillStyle = '#b79c66'; g.fillText('天下之卷　jomo0825.github.io/sengoku', W / 2, H - 66); g.shadowBlur = 0;
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .93)), name = `tenka_${me}_${pick}.jpg`, file = new File([blob], name, { type: 'image/jpeg' }); poster.last = c; if (parent !== window) { const u = URL.createObjectURL(blob), v = el('div', 'poster'), x = el('button', 'chip', { textContent: '關閉' }); v.append(el('img', '', { src: u, alt: full(me) + '紀念圖' }), el('p', '', { textContent: '長按圖片（電腦按右鍵）就能儲存' }), x); await new Promise(r => { x.onclick = e => { e.stopPropagation(); v.remove(); URL.revokeObjectURL(u); r(); }; box.append(v); x.focus({ preventScroll: true }); }); card.textContent = word; } else if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }).catch(() => {}); else { const a = el('a', '', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); } if (parent === window) card.textContent = '已存好';
+    } catch (e) { console.warn('紀念圖', e); card.textContent = '這裡存不了'; } setTimeout(() => { card.disabled = false; card.textContent = word; }, 1800);
+  }
+
+  async function finale(won) {
+    if (on) return; const { me, from = home(me), year } = won; open(false); byobu.off(); const n = D.clans[me], [rank, speak, yes, no] = LINES.lords[me], E = ENDING.lords[me]; bgm.play('spring');
+    await part(() => campaign({ ...won, from })); hush(); shot(null, 900); for (const k of [0, 1]) pic(`img/end/${me}_${k}.webp`); const got = call(me);
+    // 御所
+    await part(async () => { bgm.play('winter', 1.5); scene('bg_court', 'slow lamps'); await run(sl(1700)); await say('公卿', `聖上在此。${full(me)}，近前聽旨。`); hush(); await run(Promise.race([got, sl(3000)])); scene('bg_court', 'dim still lamps'); lord(me, 'side'); await run(sl(900)); await say(full(me), speak); hush(); });
+    lord(-1); bgm.play(null, 1.5); scene('bg_court', 'throne lamps'); await sl(2400); await say('天皇', '亂世得平，皆卿之功。卿欲何求？', 1);
+    const pick = await new Promise(r => { ask.replaceChildren(...[[`受封${rank}`, 1], ['辭而不受', 0]].map(([t, v]) => { const b = el('button', 'big', { textContent: t, onclick: () => r(v) }); if (ENDING.has(me, v)) b.append(el('small', '', { textContent: '已收藏' })); return b; })); ask.className = 'on'; }); ask.className = ''; hush();
+    await part(async () => {
+      scene('bg_court', 'dim still lamps'); lord(me, 'side'); drum(0, 1, .7); await run(sl(700)); await say(full(me), pick ? yes : no); hush(); lord(-1); scene(null); await run(sl(900));
+      // 史實的遺憾：一座燒盡的城，一句話
+      bgm.play(null, .8); const [bg, wet] = ENDING.past[me].split(' '), k = el('div', 'shot fate' + (wet ? ' ' + wet : '')); k.style.setProperty('--bg', `url(${new URL(`img/${bg}.webp`, document.baseURI)})`); if (wet === 'snow') for (let q = 0; q < 110; q++) { const r = Math.random, z = r() ** 2; k.append(css(el('i', ''), { left: `${r() * 110 - 5}%`, width: `${3 + z * 9}px`, height: `${3 + z * 9}px`, opacity: .35 + .5 * r(), '--w': `${r() * 120 - 90}px`, '--y': r() * 100, 'animation-duration': `${9 - z * 5 + r() * 2}s`, 'animation-delay': `${-r() * 11}s` })); } await pic(`img/${bg}.webp`); shot(k, 1600); hum = play('fire', { v: .28, loop: true, fade: 2 }); await run(sl(1500)); await cap(E.fate, 1300); hum.stop(1.6); shot(null, 1300); await run(sl(1300));
+    }, () => hum?.stop(.4)); lord(-1); hush(); scene(null);
+    await hall({ ...won, pick }); bgm.play(null, .8); await close(); tally.className = honor.className = '';
+  }
+  let hum = null;
+
+  // ---------- 屏風之間：十一雙屏風，走過的結局隨時可以再看 ----------
+  const mock = me => { const base = [...D.own], own = [...base], ev = [], from = home(me); let t = 1; const q = D.names.map((_, p) => p).filter(p => own[p] !== me).sort((a, b) => Math.hypot(D.x[a] - D.x[from], D.y[a] - D.y[from]) - Math.hypot(D.x[b] - D.x[from], D.y[b] - D.y[from])); ev.push([1, q[9], own[q[12]]]); for (const p of q) { t += 1 + (p % 3); ev.push([t, p, me]); } return { me, from, year: 1560 + (t >> 2), season: t & 3, wars: 14, kills: 10, log: { from: 0, base, ev } }; };          // 試看用的假戰績
+  let whole = false;
+  async function room(peek = false) {
+    if (on) return; open(false); box.classList.remove('film'); const keep = ENDING.all(), v = el('div', 'room'), h = el('header', ''), g = el('div', 'grid'), out = el('button', 'chip', { textContent: '返回' }), all = el('button', 'chip'); all.hidden = !peek; const word = () => all.textContent = whole ? '從征途開始看' : '只看屏風'; word(); all.onclick = () => { whole = !whole; word(); }; h.append(el('h2', '', { textContent: '屏風之間' }), el('p', '', { textContent: `已收藏 ${ENDING.count()}／22 隻。同一位大名，受封與辭退各得一隻，合起來才是一雙。` }), out, all); if (peek) v.classList.add('peek'); v.append(h, g);
+    const pickd = new Promise(r => { out.onclick = () => r(null); D.clans.forEach((_, c) => { const f = el('figure', ENDING.has(c, 0) && ENDING.has(c, 1) ? 'full' : ''); for (const k of [1, 0]) { const o = keep[`${c}_${k}`] ?? (peek ? mock(c) : null), b = css(el('button', 'leaf' + (o ? ' got' : ''), { disabled: !o, ariaLabel: o ? `${full(c)}：${ENDING.lords[c].name[k]}` : `${full(c)}：尚未收藏` }), { '--n': c * 2 + k, '--k': c }); b.append(el('span', '', { textContent: o ? ENDING.lords[c].name[k] : '' })); if (o) b.onclick = () => r({ ...o, me: c, pick: k }); f.append(b); } f.append(el('figcaption', '', { textContent: full(c) })); g.append(f); }); }); box.append(v); out.focus({ preventScroll: true });
+    const w = await pickd; if (!w) { v.remove(); await close(); return; } v.remove(); box.classList.add('film'); if (peek && whole) { on = false; await finale({ ...mock(w.me), replay: true }); } else { await hall({ ...w, replay: true }); await close(); } bgm.play('title', 1); await new Promise(r => setTimeout(r, 80)); return room(peek);
   }
   // ---------- 玩家滅亡：落城之夜 → 大名的光熄滅 → 清晨倒下的軍旗 → 戰績 ----------
   async function banner(c) {                                              // 殘破的軍旗：布染成自家顏色、印家紋，隨風擺；旗桿折斷後往後倒
@@ -129,5 +210,5 @@ window.makeStory = K => {
     const done = new Promise(r => { const b = el('button', 'big', { textContent: '重選大名', onclick: r }); tally.replaceChildren(el('h2', '', { textContent: '家名斷絕' }), ...rows.map(([a, b], i) => { const v = css(el('div'), { 'animation-delay': `${.7 + i * .28}s` }); v.append(el('span', '', { textContent: a }), el('strong', '', { textContent: b })); return v; }), b); tally.className = 'on ruin'; b.focus({ preventScroll: true }); });
     drum(0, 1.2, .5); for (let i = 0; i < 3; i++) drum(.7 + i * .28, .45, .9); await done; bgm.play(null, .5); fires.off(); await close(); tally.className = '';
   }
-  return { get on() { return on; }, fires, speed, awake, relief, intro, finale, fall };
+  return { hall, room, byobu, async hallTest(o) { open(false); await hall(o); await close(); }, get on() { return on; }, fires, speed, awake, relief, intro, finale, fall };
 };
