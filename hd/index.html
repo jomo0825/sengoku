@@ -5,7 +5,7 @@
 <title>天下之卷</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@700&display=swap">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 <header><h1><img src="img/logo.png" alt="天下之卷"></h1><button id="full" class="chip full" hidden aria-label="全螢幕"></button><button id="again" class="chip">重選大名</button><button id="mute" class="chip" aria-pressed="false">聲音：開</button><button id="end" class="chip">結束本季</button></header>
@@ -41,43 +41,44 @@
 <dialog id="sheet"></dialog><div id="shade"></div>
 <section id="pick" aria-label="選擇大名">
   <div id="heroes"></div>
+  <div id="things"><button id="shelf"><svg class="byo" viewBox="0 0 64.5 46" aria-hidden="true"><defs><linearGradient id="gl0" x2="1" y2="1"><stop stop-color="#f3cf74"/><stop offset="1" stop-color="#b17f27"/></linearGradient><linearGradient id="gl1" x2="1" y2="1"><stop stop-color="#b88a34"/><stop offset="1" stop-color="#7c5518"/></linearGradient></defs><path d="M4 4L13.4 8V41L4 37Z" fill="url(#gl0)" stroke="#2a1708" stroke-width="1.1"/><path d="M4 6.2L13.4 10.2M4 34.8L13.4 38.8" stroke="#7a2418" stroke-width="1.5"/><path d="M13.4 8L22.8 4V37L13.4 41Z" fill="url(#gl1)" stroke="#2a1708" stroke-width="1.1"/><path d="M13.4 10.2L22.8 6.2M13.4 38.8L22.8 34.8" stroke="#7a2418" stroke-width="1.5"/><path d="M22.8 4L32.2 8V41L22.8 37Z" fill="url(#gl0)" stroke="#2a1708" stroke-width="1.1"/><path d="M22.8 6.2L32.2 10.2M22.8 34.8L32.2 38.8" stroke="#7a2418" stroke-width="1.5"/><path d="M32.2 8L41.6 4V37L32.2 41Z" fill="url(#gl1)" stroke="#2a1708" stroke-width="1.1"/><path d="M32.2 10.2L41.6 6.2M32.2 38.8L41.6 34.8" stroke="#7a2418" stroke-width="1.5"/><path d="M41.6 4L51 8V41L41.6 37Z" fill="url(#gl0)" stroke="#2a1708" stroke-width="1.1"/><path d="M41.6 6.2L51 10.2M41.6 34.8L51 38.8" stroke="#7a2418" stroke-width="1.5"/><path d="M51 8L60.4 4V37L51 41Z" fill="url(#gl1)" stroke="#2a1708" stroke-width="1.1"/><path d="M51 10.2L60.4 6.2M51 38.8L60.4 34.8" stroke="#7a2418" stroke-width="1.5"/><path d="M4.6 33q8-9 16-4t14-3q9-5 15 2t10.300 3v6l-9.300-3-9 4-9.400-4-9.400 4-8.200-3.500Z" fill="#2e4a2a" opacity=".75"/><circle cx="46" cy="14" r="4" fill="#fff1c4" opacity=".85"/></svg><span></span></button><button id="tell"><svg class="maki" viewBox="0 0 52 40" aria-hidden="true"><defs><linearGradient id="pp" x2="0" y2="1"><stop stop-color="#fbeecb"/><stop offset="1" stop-color="#cfae72"/></linearGradient><linearGradient id="rr" x2="0" y2="1"><stop stop-color="#c8402c"/><stop offset=".5" stop-color="#8d1f16"/><stop offset="1" stop-color="#4c0d0a"/></linearGradient></defs><rect x="9" y="8" width="34" height="24" fill="url(#pp)" stroke="#3a2410"/><path d="M14 27q7-13 11-9t5 1 9 8Z" fill="#35302a" opacity=".8"/><circle cx="35" cy="14" r="2.6" fill="#b8321f"/><g stroke="#260a06"><rect x="4" y="4" width="8" height="32" rx="3.5" fill="url(#rr)"/><rect x="40" y="4" width="8" height="32" rx="3.5" fill="url(#rr)"/></g><g fill="#e0b24d"><path d="M6 1h4v4H6zM6 35h4v4H6zM42 1h4v4h-4zM42 35h4v4h-4z"/></g></svg><span>開場故事</span></button></div>
   <div id="card">
     <h1><img src="img/logo.png" alt="天下之卷"></h1>
     <h2></h2><p id="tale"></p><button id="gifts" class="gifts" aria-expanded="false" aria-label="兩種技巧，點一下看說明"></button>
     <div id="faces" role="group" aria-label="十一位大名"></div>
-    <div id="begin"><button id="start" class="big" >以此家出陣</button><button id="cont" class="chip" hidden></button><button id="tell" class="chip">開場故事</button><button id="shelf" class="chip" hidden></button></div>
+    <div id="begin"><button id="start" class="big" >以此家出陣</button><button id="cont" class="chip" hidden></button></div>
   </div>
 </section>
-<script src="vista.js?v=30"></script>
-<script src="pixi.min.js?v=30"></script>
-<script src="unsafe-eval.min.js?v=30"></script>
-<script src="tune.js?v=30"></script>
-<script src="data.js?v=30"></script>
-<script src="skill.js?v=30"></script>
-<script src="sound.js?v=30"></script>
-<script src="lines.js?v=30"></script>
-<script src="battle.js?v=30"></script>
-<script src="fire.js?v=30"></script>
-<script src="relief.js?v=30"></script>
-<script src="aura.js?v=30"></script>
-<script src="nobunaga.js?v=30"></script>
-<script src="shingen.js?v=30"></script>
-<script src="kenshin.js?v=30"></script>
-<script src="hojo.js?v=30"></script>
-<script src="imagawa.js?v=30"></script>
-<script src="asakura.js?v=30"></script>
-<script src="saito.js?v=30"></script>
-<script src="azai.js?v=30"></script>
-<script src="miyoshi.js?v=30"></script>
-<script src="kennyo.js?v=30"></script>
-<script src="kitabatake.js?v=30"></script>
-<script src="rider.js?v=30"></script>
-<script src="title.js?v=30"></script>
-<script src="byobu.js?v=30"></script>
-<script src="ending.js?v=30"></script>
-<script src="story.js?v=30"></script>
-<script src="pact.js?v=30"></script>
-<script src="map.js?v=30"></script>
+<script src="vista.js?v=31"></script>
+<script src="pixi.min.js?v=31"></script>
+<script src="unsafe-eval.min.js?v=31"></script>
+<script src="tune.js?v=31"></script>
+<script src="data.js?v=31"></script>
+<script src="skill.js?v=31"></script>
+<script src="sound.js?v=31"></script>
+<script src="lines.js?v=31"></script>
+<script src="battle.js?v=31"></script>
+<script src="fire.js?v=31"></script>
+<script src="relief.js?v=31"></script>
+<script src="aura.js?v=31"></script>
+<script src="nobunaga.js?v=31"></script>
+<script src="shingen.js?v=31"></script>
+<script src="kenshin.js?v=31"></script>
+<script src="hojo.js?v=31"></script>
+<script src="imagawa.js?v=31"></script>
+<script src="asakura.js?v=31"></script>
+<script src="saito.js?v=31"></script>
+<script src="azai.js?v=31"></script>
+<script src="miyoshi.js?v=31"></script>
+<script src="kennyo.js?v=31"></script>
+<script src="kitabatake.js?v=31"></script>
+<script src="rider.js?v=31"></script>
+<script src="title.js?v=31"></script>
+<script src="byobu.js?v=31"></script>
+<script src="ending.js?v=31"></script>
+<script src="story.js?v=31"></script>
+<script src="pact.js?v=31"></script>
+<script src="map.js?v=31"></script>
 <script>{                                  // 嵌在口袋八位元裡：請外殼打開版本選單；外殼量好瀏海的安全距離傳進來
   const root = document.documentElement, inside = parent !== window;
   document.getElementById('vers').onclick = async () => { if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); if (inside) parent.postMessage('tenka:menu', '*'); else location.href = '../'; };
